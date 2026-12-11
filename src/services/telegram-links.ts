@@ -4,10 +4,10 @@ import { db, t } from "@/db";
 
 /**
  * Viagens em curso/futuras vinculadas a este chat, na ordem em que começam.
- * `travelerId` nulo = o próprio dono da viagem (mesma convenção de
- * chips/passes): aí é "as viagens que ele mesmo viaja", não "gerencia".
- * Compartilhado entre o webhook (comando /trocar) e a tool do agente
- * (troca por nome, em linguagem natural).
+ * `travelerId` nulo = vínculo "Minha conta" do próprio dono/agente: ele gerencia
+ * (é membro, mesmo critério da tela "Minhas viagens") todas as viagens, não só
+ * as que também viaja. Compartilhado entre o webhook (comando /trocar) e a
+ * tool do agente (troca por nome, em linguagem natural).
  */
 export async function listLinkedTrips(link: { clientId: string; travelerId: string | null }) {
   const today = new Date().toISOString().slice(0, 10);
@@ -23,7 +23,8 @@ export async function listLinkedTrips(link: { clientId: string; travelerId: stri
   }
   return db
     .select(cols)
-    .from(t.trips)
-    .where(and(eq(t.trips.ownerId, link.clientId), eq(t.trips.ownerIsTraveler, true), gte(t.trips.endDate, today)))
+    .from(t.tripMembers)
+    .innerJoin(t.trips, eq(t.trips.id, t.tripMembers.tripId))
+    .where(and(eq(t.tripMembers.userId, link.clientId), gte(t.trips.endDate, today)))
     .orderBy(t.trips.startDate);
 }
