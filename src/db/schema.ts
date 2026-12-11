@@ -29,6 +29,8 @@ export const valueStatus = pgEnum("value_status", ["ESTIMADO", "A_PAGAR", "PAGO"
 // Somente ida (1 trecho), ida e volta (2 trechos) ou múltiplos trechos
 // (N trechos, ex.: pacote com várias pernas) — ver tabela `booking_legs`.
 export const bookingTripType = pgEnum("booking_trip_type", ["ONE_WAY", "ROUND_TRIP", "MULTI_LEG"]);
+// Status do check-in online do voucher: ainda não abriu, já dá pra fazer, ou já foi feito.
+export const voucherCheckInStatus = pgEnum("voucher_check_in_status", ["AGUARDANDO_ABERTURA", "LIBERADO", "CONCLUIDO"]);
 // Encomendas (tabela `errands`) têm três dimensões de status independentes,
 // diferente do resto do app (que usa `valueStatus` combinando valor+pagamento
 // num só campo): quanto o valor é conhecido, se já foi pago, e em que ponto
@@ -378,10 +380,15 @@ export const bookings = pgTable(
       .default("OTHER")
       .references(() => bookingTypes.id),
     title: text("title").notNull(),
+    // Companhia que opera o transporte (o fornecedor de onde se comprou a
+    // passagem fica no voucher, não aqui — ver `transportVouchers.provider`).
     provider: text("provider"),
-    // Número do pedido (ex.: da agência/site) — muitas vezes diferente do
-    // código de confirmação do fornecedor.
+    // Número do pedido — normalmente único pra todo o grupo (um só pedido
+    // cobre todo mundo); quando a compra é por viajante, isso fica no voucher.
     orderNumber: text("order_number"),
+    managementUrl: text("management_url"),
+    // Dia/hora em que o check-in online já pode ser feito.
+    checkInAt: timestamp("check_in_at", { mode: "string" }),
     tripType: bookingTripType("trip_type").notNull().default("ONE_WAY"),
     details: text("details"),
   },
@@ -480,6 +487,12 @@ export const transportVouchers = pgTable(
     travelerId: text("traveler_id").references(() => travelers.id, { onDelete: "cascade" }),
     provider: text("provider"),
     reservationCode: text("reservation_code"),
+    ticketNumber: text("ticket_number"),
+    // Só preenchido quando a compra foi individual (por viajante) — pedido
+    // único pro grupo todo fica no transporte (`bookings.orderNumber`).
+    orderNumber: text("order_number"),
+    checkInStatus: voucherCheckInStatus("check_in_status").notNull().default("AGUARDANDO_ABERTURA"),
+    boardingPassDocumentId: text("boarding_pass_document_id").references(() => documents.id, { onDelete: "set null" }),
     price: numeric("price", { precision: 12, scale: 2 }),
     currency: text("currency"),
     status: valueStatus("status").notNull().default("ESTIMADO"),

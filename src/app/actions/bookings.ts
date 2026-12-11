@@ -97,11 +97,16 @@ async function parseBooking(tripId: string, formData: FormData, back: string) {
   const [bookingType] = await db.select({ id: t.bookingTypes.id }).from(t.bookingTypes).where(eq(t.bookingTypes.id, type)).limit(1);
   if (!bookingType) fail(back, "Tipo de transporte inválido.");
 
+  const checkInAt = str(formData, "checkInAt");
+  if (checkInAt && !LOCAL_DATETIME.test(checkInAt)) fail(back, "Data/hora de check-in inválida.");
+
   return {
     type,
     title,
     provider: str(formData, "provider"),
     orderNumber: str(formData, "orderNumber"),
+    managementUrl: str(formData, "managementUrl"),
+    checkInAt: toWallClock(checkInAt),
     tripType: parseTripType(formData),
     details: str(formData, "details"),
   };

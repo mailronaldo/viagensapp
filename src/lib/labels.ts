@@ -63,6 +63,18 @@ export const PAYMENT_FORM_LABEL = {
   PARCELADO: "Parcelado",
 } as const;
 
+export const VOUCHER_CHECK_IN_STATUS_LABEL = {
+  AGUARDANDO_ABERTURA: "Aguardando abertura",
+  LIBERADO: "Liberado p/ realização",
+  CONCLUIDO: "Concluído",
+} as const;
+
+export const VOUCHER_CHECK_IN_STATUS_TONE = {
+  AGUARDANDO_ABERTURA: "neutral",
+  LIBERADO: "warn",
+  CONCLUIDO: "ok",
+} as const;
+
 export const TRIP_TYPE_LABEL = {
   ONE_WAY: "Somente ida",
   ROUND_TRIP: "Ida e volta",

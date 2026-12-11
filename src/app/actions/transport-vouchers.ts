@@ -5,7 +5,7 @@ import { and, eq } from "drizzle-orm";
 import { db, t } from "@/db";
 import { requireTripAccess } from "@/lib/access";
 import { attachmentFromForm } from "@/lib/attachment";
-import { fail, parseDecimal, str } from "@/lib/form";
+import { fail, parseDecimal, parseEnum, str } from "@/lib/form";
 import { isInTripGroup } from "@/services/trip-travelers";
 import { listClientCurrencyCodes } from "@/services/currencies";
 import { getTransportCategoryId } from "@/services/catalogs";
@@ -37,6 +37,9 @@ async function parseVoucherValues(ownerId: string, formData: FormData, back: str
   return {
     provider: str(formData, "provider"),
     reservationCode: str(formData, "reservationCode"),
+    ticketNumber: str(formData, "ticketNumber"),
+    orderNumber: str(formData, "orderNumber"),
+    checkInStatus: parseEnum(str(formData, "checkInStatus"), ["AGUARDANDO_ABERTURA", "LIBERADO", "CONCLUIDO"] as const, "AGUARDANDO_ABERTURA"),
     price,
     currency: price ? (currency ?? "BRL") : null,
     category: await getTransportCategoryId(),
@@ -66,10 +69,18 @@ export async function addVoucherAction(tripId: string, bookingId: string, formDa
     back,
     current: null,
   });
+  const boardingPassDocumentId = await attachmentFromForm({
+    tripId,
+    formData,
+    fileField: "boardingPass",
+    doc: { type: "TICKET", title: `Cartão de embarque — ${v.provider ?? "transporte"}` },
+    back,
+    current: null,
+  });
 
   try {
     // Sem status manual — vira "Pago" sozinho quando a soma dos pagamentos bater com o total.
-    await db.insert(t.transportVouchers).values({ bookingId, isGroup, travelerId, ...v, status: "A_PAGAR", voucherDocumentId });
+    await db.insert(t.transportVouchers).values({ bookingId, isGroup, travelerId, ...v, status: "A_PAGAR", voucherDocumentId, boardingPassDocumentId });
   } catch {
     fail(back, isGroup ? "Já existe um voucher do grupo para este transporte." : "Esse viajante já tem um voucher cadastrado para este transporte.");
   }
@@ -98,10 +109,19 @@ export async function updateVoucherAction(tripId: string, bookingId: string, vou
     back,
     current: current!.voucherDocumentId,
   });
+  const boardingPassDocumentId = await attachmentFromForm({
+    tripId,
+    formData,
+    fileField: "boardingPass",
+    removeField: "removeBoardingPass",
+    doc: { type: "TICKET", title: `Cartão de embarque — ${v.provider ?? "transporte"}` },
+    back,
+    current: current!.boardingPassDocumentId,
+  });
 
   await db
     .update(t.transportVouchers)
-    .set({ ...v, voucherDocumentId })
+    .set({ ...v, voucherDocumentId, boardingPassDocumentId })
     .where(eq(t.transportVouchers.id, voucherId));
   // O valor pode ter mudado — recalcula se ainda bate com os pagamentos já lançados.
   await recomputeStatus("TRANSPORT_VOUCHER", voucherId);

@@ -4,7 +4,14 @@ import { NeighborhoodSelect } from "@/components/NeighborhoodSelect";
 import { TripTypeToggle } from "@/components/TripTypeToggle";
 import { AddStoreButton } from "@/components/AddStoreButton";
 import { formatDate, formatMoney } from "@/lib/format";
-import { ERRAND_PAYMENT_STATUS_LABEL, ERRAND_PURCHASE_STATUS_LABEL, ERRAND_VALUE_STATUS_LABEL, PAYMENT_FORM_LABEL, PAYMENT_METHOD_LABEL } from "@/lib/labels";
+import {
+  ERRAND_PAYMENT_STATUS_LABEL,
+  ERRAND_PURCHASE_STATUS_LABEL,
+  ERRAND_VALUE_STATUS_LABEL,
+  PAYMENT_FORM_LABEL,
+  PAYMENT_METHOD_LABEL,
+  VOUCHER_CHECK_IN_STATUS_LABEL,
+} from "@/lib/labels";
 
 type Category = { id: string; name: string };
 
@@ -527,11 +534,17 @@ export function BookingFields({
       <Field label="Título" className="sm:col-span-4">
         <input name="title" required defaultValue={booking?.title} placeholder="Ex.: Voo GRU → LIS" className={inputCls} />
       </Field>
-      <Field label="Companhia / fornecedor" className="sm:col-span-3">
+      <Field label="Companhia" className="sm:col-span-3">
         <input name="provider" defaultValue={booking?.provider ?? ""} className={inputCls} />
       </Field>
       <Field label="Número do pedido" className="sm:col-span-3">
-        <input name="orderNumber" defaultValue={booking?.orderNumber ?? ""} className={inputCls} />
+        <input name="orderNumber" defaultValue={booking?.orderNumber ?? ""} placeholder="Pedido único para todo grupo" className={inputCls} />
+      </Field>
+      <Field label="URL para gerenciamento" hint="Site da companhia pra gerenciar a reserva/check-in." className="sm:col-span-4">
+        <input name="managementUrl" type="url" defaultValue={booking?.managementUrl ?? ""} className={inputCls} />
+      </Field>
+      <Field label="Check-in a partir de" className="sm:col-span-2">
+        <input name="checkInAt" type="datetime-local" defaultValue={local(booking?.checkInAt)} className={inputCls} />
       </Field>
       <TripTypeToggle
         initialTripType={booking?.tripType}
@@ -603,11 +616,11 @@ export function QuickBookingFields({
       <Field label="Título" className="sm:col-span-4">
         <input name="title" required placeholder="Ex.: Voo GRU → LIS" className={inputCls} />
       </Field>
-      <Field label="Companhia / fornecedor" className="sm:col-span-3">
+      <Field label="Companhia" className="sm:col-span-3">
         <input name="provider" className={inputCls} />
       </Field>
       <Field label="Número do pedido" className="sm:col-span-3">
-        <input name="orderNumber" className={inputCls} />
+        <input name="orderNumber" placeholder="Pedido único para todo grupo" className={inputCls} />
       </Field>
       <Field label="Código da viagem" hint="Número do voo, linha de trem, ônibus etc." className="sm:col-span-6">
         <input name="code" className={inputCls} />
@@ -631,6 +644,7 @@ export function TransportVoucherFields({
   voucher,
   scopeLabel,
   attachment,
+  boardingPassAttachment,
   allowGroup = true,
 }: {
   trip: { baseCurrency: string };
@@ -639,6 +653,9 @@ export function TransportVoucherFields({
   voucher?: {
     provider: string | null;
     reservationCode: string | null;
+    ticketNumber: string | null;
+    orderNumber: string | null;
+    checkInStatus: string;
     price: string | null;
     currency: string | null;
     status: string;
@@ -647,6 +664,7 @@ export function TransportVoucherFields({
   /** No modo edição, o escopo (grupo / viajante) já está definido e não muda. */
   scopeLabel?: string;
   attachment?: { name: string; href: string } | null;
+  boardingPassAttachment?: { name: string; href: string } | null;
   /** Esconde a opção "Grupo" quando já existe um voucher de grupo pra este transporte. */
   allowGroup?: boolean;
 }) {
@@ -675,6 +693,21 @@ export function TransportVoucherFields({
       <Field label="Código de reserva" className="sm:col-span-3">
         <input name="reservationCode" defaultValue={voucher?.reservationCode ?? ""} className={inputCls} />
       </Field>
+      <Field label="Ticket number" className="sm:col-span-3">
+        <input name="ticketNumber" defaultValue={voucher?.ticketNumber ?? ""} className={inputCls} />
+      </Field>
+      <Field label="Número do pedido" hint="Apenas quando for uma compra por viajante." className="sm:col-span-3">
+        <input name="orderNumber" defaultValue={voucher?.orderNumber ?? ""} className={inputCls} />
+      </Field>
+      <Field label="Check-in" className="sm:col-span-2">
+        <select name="checkInStatus" defaultValue={voucher?.checkInStatus ?? "AGUARDANDO_ABERTURA"} className={inputCls}>
+          {Object.entries(VOUCHER_CHECK_IN_STATUS_LABEL).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </Field>
       <Field label="Valor" className="sm:col-span-2">
         <input name="price" inputMode="decimal" defaultValue={dec(voucher?.price)} placeholder="0,00" className={inputCls} />
       </Field>
@@ -689,7 +722,15 @@ export function TransportVoucherFields({
         removeName="removeVoucher"
         current={attachment?.name}
         href={attachment?.href}
-        className="sm:col-span-4"
+        className="sm:col-span-3"
+      />
+      <AttachmentField
+        label="Cartão de embarque"
+        name="boardingPass"
+        removeName="removeBoardingPass"
+        current={boardingPassAttachment?.name}
+        href={boardingPassAttachment?.href}
+        className="sm:col-span-3"
       />
       <Field label="Observações" className="sm:col-span-6">
         <textarea name="notes" rows={2} defaultValue={voucher?.notes ?? ""} className={inputCls} />

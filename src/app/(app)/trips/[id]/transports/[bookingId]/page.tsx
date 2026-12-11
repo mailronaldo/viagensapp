@@ -33,7 +33,7 @@ import {
 import { SavedModal } from "@/components/SavedModal";
 import { ConfirmDeleteButton } from "@/components/ConfirmDeleteButton";
 import { AddPanel, Card, EmptyState, ErrorBanner, Tag, btnGhost, btnPrimary } from "@/components/ui";
-import { VALUE_STATUS_LABEL, VALUE_STATUS_TONE } from "@/lib/labels";
+import { VALUE_STATUS_LABEL, VALUE_STATUS_TONE, VOUCHER_CHECK_IN_STATUS_LABEL, VOUCHER_CHECK_IN_STATUS_TONE } from "@/lib/labels";
 
 export const metadata = { title: "Editar transporte" };
 
@@ -70,7 +70,9 @@ export default async function EditBookingPage({
   const [seats, baggages] = await Promise.all([listBookingSeats(legIds), listBookingBaggages(legIds)]);
   const legLabelById = new Map(legs.map((leg, i) => [leg.id, legOptionLabel(leg, i)]));
   const vouchers = await listBookingVouchers(bookingId, owner?.name ?? "Dono");
-  const voucherDocIds = vouchers.map((v) => v.voucherDocumentId).filter((docId): docId is string => !!docId);
+  const voucherDocIds = vouchers
+    .flatMap((v) => [v.voucherDocumentId, v.boardingPassDocumentId])
+    .filter((docId): docId is string => !!docId);
   const voucherDocs = voucherDocIds.length
     ? await db.select({ id: t.documents.id, fileName: t.documents.fileName }).from(t.documents).where(inArray(t.documents.id, voucherDocIds))
     : [];
@@ -91,14 +93,9 @@ export default async function EditBookingPage({
 
   const seatsByTraveler = new Map<string | null, Set<string>>();
   for (const s of seats) seatsByTraveler.set(s.travelerId, (seatsByTraveler.get(s.travelerId) ?? new Set()).add(s.bookingLegId));
-  // Com só 1 trecho (sem select de trecho no formulário) já sabemos exatamente qual é — exclui
-  // quem já tem assento nele. Com mais de 1, o trecho só é escolhido no envio do formulário, então
-  // o filtro fica só pela elegibilidade de voucher (o conflito de trecho+viajante ainda é pego
-  // pelo try/catch do action).
-  const seatAvailableTravelers = voucherEligibleTravelers.filter((tr) => {
-    if (legs.length !== 1) return true;
-    return !(seatsByTraveler.get(tr.id) ?? new Set()).has(legs[0].id);
-  });
+  // Mesmo critério da bagagem: só exclui quem já tem assento em todos os trechos (o conflito de
+  // trecho+viajante específico ainda é pego pelo try/catch do action, no envio do formulário).
+  const seatAvailableTravelers = voucherEligibleTravelers.filter((tr) => (seatsByTraveler.get(tr.id)?.size ?? 0) < legIds.length);
 
   const baggagesByTraveler = new Map<string | null, Set<string>>();
   for (const bg of baggages) baggagesByTraveler.set(bg.travelerId, (baggagesByTraveler.get(bg.travelerId) ?? new Set()).add(bg.bookingLegId));
@@ -214,12 +211,34 @@ export default async function EditBookingPage({
                       <div className="min-w-0">
                         <p className="font-medium">{v.scopeLabel}</p>
                         <p className="text-xs text-slate-500">
-                          {[v.provider, v.reservationCode && `cód. ${v.reservationCode}`, v.price ? formatMoney(v.price, v.currency ?? "BRL") : null]
+                          {[
+                            v.provider,
+                            v.reservationCode && `cód. ${v.reservationCode}`,
+                            v.ticketNumber && `ticket ${v.ticketNumber}`,
+                            v.price ? formatMoney(v.price, v.currency ?? "BRL") : null,
+                          ]
                             .filter(Boolean)
                             .join(" · ") || "Sem detalhes"}
                         </p>
+                        <p className="text-xs text-slate-500">
+                          Cartão de embarque:{" "}
+                          {v.boardingPassDocumentId ? (
+                            <a
+                              href={`/api/files/${trip.id}/${v.boardingPassDocumentId}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="text-brand-700 hover:underline"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              📎 {voucherDocById.get(v.boardingPassDocumentId) ?? "ver anexo"}
+                            </a>
+                          ) : (
+                            "não encontrado"
+                          )}
+                        </p>
                       </div>
                       <span className="flex items-center gap-3">
+                        <Tag tone={VOUCHER_CHECK_IN_STATUS_TONE[v.checkInStatus]}>{VOUCHER_CHECK_IN_STATUS_LABEL[v.checkInStatus]}</Tag>
                         <Tag tone={VALUE_STATUS_TONE[v.status]}>{VALUE_STATUS_LABEL[v.status]}</Tag>
                         <span className="text-xs text-brand-700 group-open:hidden">editar</span>
                         <span className="hidden text-xs text-brand-700 group-open:inline">fechar</span>
@@ -245,6 +264,11 @@ export default async function EditBookingPage({
                           attachment={
                             v.voucherDocumentId
                               ? { name: voucherDocById.get(v.voucherDocumentId) ?? "voucher", href: `/api/files/${trip.id}/${v.voucherDocumentId}` }
+                              : null
+                          }
+                          boardingPassAttachment={
+                            v.boardingPassDocumentId
+                              ? { name: voucherDocById.get(v.boardingPassDocumentId) ?? "cartão de embarque", href: `/api/files/${trip.id}/${v.boardingPassDocumentId}` }
                               : null
                           }
                         />
