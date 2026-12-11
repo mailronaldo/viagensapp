@@ -442,7 +442,8 @@ export const bookingSeats = pgTable(
 export type BookingSeat = typeof bookingSeats.$inferSelect;
 
 // Bagagem contratada de cada viajante em cada trecho. `checkedSuitcaseCount`
-// é a mala despachada (23kg, 0 a 3); as outras duas são só incluso/não.
+// é a mala despachada de 23kg (0 a 3); `checkedSuitcase32Count` é a de 32kg
+// (mais rara, mesma faixa); as outras duas são só incluso/não.
 export const bookingBaggages = pgTable(
   "booking_baggages",
   {
@@ -454,6 +455,7 @@ export const bookingBaggages = pgTable(
     bagIncluded: boolean("bag_included").notNull().default(false),
     smallSuitcaseIncluded: boolean("small_suitcase_included").notNull().default(false),
     checkedSuitcaseCount: integer("checked_suitcase_count").notNull().default(0),
+    checkedSuitcase32Count: integer("checked_suitcase_32_count").notNull().default(0),
     createdAt: createdAt(),
   },
   (t) => [

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, eq, gte, isNull, or } from "drizzle-orm";
+import { and, eq, isNull, or } from "drizzle-orm";
 import { db, t } from "@/db";
 import { formatDate } from "@/lib/format";
 import { downloadFile, parseIncomingMessage, sendChatAction, sendMessage, verifyWebhookSecret, type LinkButton, type TelegramUpdate } from "@/lib/telegram";
@@ -7,32 +7,9 @@ import { checkAgentRateLimit } from "@/lib/agent/rate-limit";
 import { runAgentForMessage } from "@/lib/agent/run";
 import { transcribeAudio } from "@/lib/whisper";
 import { addDocument, validateUpload } from "@/services/documents";
+import { listLinkedTrips } from "@/services/telegram-links";
 
 type Link = typeof t.telegramLinks.$inferSelect;
-
-/**
- * Viagens em curso/futuras vinculadas a este chat, na ordem em que começam.
- * `travelerId` nulo = o próprio dono da viagem (mesma convenção de
- * chips/passes): aí é "as viagens que ele mesmo viaja", não "gerencia".
- */
-async function listLinkedTrips(link: { clientId: string; travelerId: string | null }) {
-  const today = new Date().toISOString().slice(0, 10);
-  const cols = { id: t.trips.id, title: t.trips.title, destination: t.trips.destination, startDate: t.trips.startDate, endDate: t.trips.endDate };
-
-  if (link.travelerId) {
-    return db
-      .select(cols)
-      .from(t.tripTravelers)
-      .innerJoin(t.trips, eq(t.trips.id, t.tripTravelers.tripId))
-      .where(and(eq(t.tripTravelers.travelerId, link.travelerId), gte(t.trips.endDate, today)))
-      .orderBy(t.trips.startDate);
-  }
-  return db
-    .select(cols)
-    .from(t.trips)
-    .where(and(eq(t.trips.ownerId, link.clientId), eq(t.trips.ownerIsTraveler, true), gte(t.trips.endDate, today)))
-    .orderBy(t.trips.startDate);
-}
 
 async function resolveLinkName(link: { clientId: string; travelerId: string | null }): Promise<string | null> {
   if (link.travelerId) {

@@ -84,6 +84,26 @@ export default async function EditBookingPage({
   );
   const editBack = `/trips/${trip.id}/transports/${booking.id}${day ? `?day=${day}` : ""}`;
 
+  // Assentos/bagagens só fazem sentido pra quem já tem voucher deste transporte (voucher do
+  // grupo cobre todo mundo; senão, só quem tem voucher individual) — e, dentro desses, só pra
+  // quem ainda não tem o lançamento em todos os trechos aplicáveis.
+  const voucherEligibleTravelers = groupVoucherExists ? travelerOptions : travelerOptions.filter((tr) => usedTravelerIds.has(tr.id));
+
+  const seatsByTraveler = new Map<string | null, Set<string>>();
+  for (const s of seats) seatsByTraveler.set(s.travelerId, (seatsByTraveler.get(s.travelerId) ?? new Set()).add(s.bookingLegId));
+  // Com só 1 trecho (sem select de trecho no formulário) já sabemos exatamente qual é — exclui
+  // quem já tem assento nele. Com mais de 1, o trecho só é escolhido no envio do formulário, então
+  // o filtro fica só pela elegibilidade de voucher (o conflito de trecho+viajante ainda é pego
+  // pelo try/catch do action).
+  const seatAvailableTravelers = voucherEligibleTravelers.filter((tr) => {
+    if (legs.length !== 1) return true;
+    return !(seatsByTraveler.get(tr.id) ?? new Set()).has(legs[0].id);
+  });
+
+  const baggagesByTraveler = new Map<string | null, Set<string>>();
+  for (const bg of baggages) baggagesByTraveler.set(bg.travelerId, (baggagesByTraveler.get(bg.travelerId) ?? new Set()).add(bg.bookingLegId));
+  const baggageAvailableTravelers = voucherEligibleTravelers.filter((tr) => (baggagesByTraveler.get(tr.id)?.size ?? 0) < legIds.length);
+
   return (
     <div className="mx-auto max-w-3xl">
       {saved === "1" && (
@@ -328,12 +348,20 @@ export default async function EditBookingPage({
                   ))}
                 </ul>
               )}
-              <form action={addSeatAction.bind(null, trip.id, booking.id)} className="grid gap-3 sm:grid-cols-6">
-                <BookingSeatFields legs={legs} travelers={travelerOptions} />
-                <div className="sm:col-span-6">
-                  <button className={btnPrimary}>Adicionar assento</button>
-                </div>
-              </form>
+              {seatAvailableTravelers.length > 0 ? (
+                <form action={addSeatAction.bind(null, trip.id, booking.id)} className="grid gap-3 sm:grid-cols-6">
+                  <BookingSeatFields legs={legs} travelers={seatAvailableTravelers} />
+                  <div className="sm:col-span-6">
+                    <button className={btnPrimary}>Adicionar assento</button>
+                  </div>
+                </form>
+              ) : (
+                <EmptyState>
+                  {voucherEligibleTravelers.length === 0
+                    ? "Nenhum viajante com voucher deste transporte ainda. Adicione um voucher primeiro."
+                    : "Todos os viajantes com voucher já têm assento cadastrado."}
+                </EmptyState>
+              )}
             </>
           )}
         </AddPanel>
@@ -358,7 +386,8 @@ export default async function EditBookingPage({
                               {[
                                 bg.bagIncluded ? "Bolsa/mochila" : null,
                                 bg.smallSuitcaseIncluded ? "Mala pequena" : null,
-                                bg.checkedSuitcaseCount > 0 ? `${bg.checkedSuitcaseCount}x mala despachada` : null,
+                                bg.checkedSuitcaseCount > 0 ? `${bg.checkedSuitcaseCount}x mala despachada 23kg` : null,
+                                bg.checkedSuitcase32Count > 0 ? `${bg.checkedSuitcase32Count}x mala despachada 32kg` : null,
                               ]
                                 .filter(Boolean)
                                 .join(" · ") || "Sem bagagem incluída"}
@@ -386,6 +415,7 @@ export default async function EditBookingPage({
                                 bagIncluded: bg.bagIncluded,
                                 smallSuitcaseIncluded: bg.smallSuitcaseIncluded,
                                 checkedSuitcaseCount: bg.checkedSuitcaseCount,
+                                checkedSuitcase32Count: bg.checkedSuitcase32Count,
                               }}
                             />
                             <div className="sm:col-span-6">
@@ -398,12 +428,20 @@ export default async function EditBookingPage({
                   ))}
                 </ul>
               )}
-              <form action={addBaggageAction.bind(null, trip.id, booking.id)} className="grid gap-3 sm:grid-cols-6">
-                <BookingBaggageFields legs={legs} travelers={travelerOptions} />
-                <div className="sm:col-span-6">
-                  <button className={btnPrimary}>Adicionar bagagem</button>
-                </div>
-              </form>
+              {baggageAvailableTravelers.length > 0 ? (
+                <form action={addBaggageAction.bind(null, trip.id, booking.id)} className="grid gap-3 sm:grid-cols-6">
+                  <BookingBaggageFields legs={legs} travelers={baggageAvailableTravelers} />
+                  <div className="sm:col-span-6">
+                    <button className={btnPrimary}>Adicionar bagagem</button>
+                  </div>
+                </form>
+              ) : (
+                <EmptyState>
+                  {voucherEligibleTravelers.length === 0
+                    ? "Nenhum viajante com voucher deste transporte ainda. Adicione um voucher primeiro."
+                    : "Todos os viajantes com voucher já têm bagagem cadastrada em todos os trechos."}
+                </EmptyState>
+              )}
             </>
           )}
         </AddPanel>

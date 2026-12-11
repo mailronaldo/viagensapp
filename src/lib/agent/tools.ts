@@ -13,6 +13,7 @@ import { getActivityRouteUrls, getLodgingRouteUrls } from "@/services/routes";
 import { listTravelerTickets, listTripTickets } from "@/services/tickets";
 import { listTravelerPasses, listTripPasses, listUsagesForPasses } from "@/services/passes";
 import { listExpenseCategories, listReservationMethods, listTipCategories, toNameMap } from "@/services/catalogs";
+import { listLinkedTrips } from "@/services/telegram-links";
 import { travelerCanReadDocument } from "@/lib/traveler-access";
 import { readStoredFile } from "@/lib/storage";
 import { sendDocument } from "@/lib/telegram";
@@ -44,6 +45,10 @@ export type AgentContext = {
   // irrestrito aos documentos da viagem, igual a um membro da viagem na web.
   travelerId: string | null;
   trip: typeof t.trips.$inferSelect;
+  /** Id do vínculo (telegram_links) — usado pra trocar a viagem ativa da conversa. */
+  linkId: string;
+  /** Dono do vínculo (não necessariamente o dono desta viagem) — usado pra achar as outras viagens dele. */
+  clientId: string;
 };
 
 export const AGENT_TOOLS: AgentTool[] = [
@@ -197,6 +202,16 @@ export const AGENT_TOOLS: AgentTool[] = [
       type: "object",
       properties: { query: { type: "string", description: "Nome (ou trecho do nome) da atividade, transporte ou hospedagem." } },
       required: ["query"],
+    },
+  },
+  {
+    name: "switch_active_trip",
+    description:
+      "Troca a viagem ativa desta conversa, a partir do nome (ou trecho do nome/destino) de outra viagem vinculada ao viajante. Use quando ele disser algo como 'troca pra viagem X' ou 'quero falar da Europa agora'. As próximas perguntas/edições passam a valer pra viagem trocada (não a atual deste turno).",
+    input_schema: {
+      type: "object",
+      properties: { trip: { type: "string", description: "Nome ou trecho do nome/destino da viagem." } },
+      required: ["trip"],
     },
   },
 ];
@@ -785,6 +800,27 @@ async function execGetRoute(ctx: AgentContext, input: Record<string, unknown>): 
   return lines.join("\n");
 }
 
+async function execSwitchActiveTrip(ctx: AgentContext, input: Record<string, unknown>): Promise<string> {
+  const query = typeof input.trip === "string" ? input.trip.trim() : "";
+  if (!query) return "Preciso do nome (ou trecho do nome) da viagem.";
+
+  const candidates = await listLinkedTrips({ clientId: ctx.clientId, travelerId: ctx.travelerId });
+  const q = query.toLowerCase();
+  const matches = candidates.filter((c) => c.title.toLowerCase().includes(q) || c.destination.toLowerCase().includes(q));
+
+  if (matches.length === 0) {
+    const list = candidates.map((c) => c.title).join(", ") || "nenhuma outra viagem vinculada a você";
+    return `Não encontrei nenhuma viagem com "${query}". Viagens disponíveis: ${list}.`;
+  }
+  if (matches.length > 1) {
+    return `Encontrei mais de uma viagem para "${query}":\n${matches.map((c, i) => `${i + 1}) ${c.title} — ${c.destination}`).join("\n")}\nQual delas? Me diga o nome completo.`;
+  }
+
+  const trip = matches[0];
+  await db.update(t.telegramLinks).set({ activeTripId: trip.id }).where(eq(t.telegramLinks.id, ctx.linkId));
+  return `Prontinho! Viagem ativa agora: ${trip.title} — ${trip.destination}. Pode perguntar.`;
+}
+
 export function buildToolExecutor(ctx: AgentContext) {
   return async function execute(name: string, input: Record<string, unknown>): Promise<string> {
     try {
@@ -815,6 +851,8 @@ export function buildToolExecutor(ctx: AgentContext) {
           return await execLinkTipToActivity(ctx, input);
         case "get_route":
           return await execGetRoute(ctx, input);
+        case "switch_active_trip":
+          return await execSwitchActiveTrip(ctx, input);
         default:
           return `Tool desconhecida: ${name}.`;
       }

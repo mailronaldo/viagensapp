@@ -725,6 +725,30 @@ function LegSelect({ legs }: { legs: LegOption[] }) {
   );
 }
 
+/**
+ * Checkboxes de trecho pra bagagem — permite marcar ida e volta (ou vários
+ * trechos de um multi-trechos) num único lançamento, já que a bagagem
+ * contratada costuma ser a mesma nos dois sentidos. Só aparece quando há
+ * mais de 1 trecho — somente ida fica escondido/fixo, igual ao `LegSelect`.
+ */
+function LegCheckboxGroup({ legs }: { legs: LegOption[] }) {
+  if (legs.length <= 1) {
+    return <input type="hidden" name="legIds" value={legs[0]?.id ?? ""} />;
+  }
+  return (
+    <Field label="Trecho(s)" hint="Marque mais de um quando a bagagem for a mesma em todos." className="sm:col-span-6">
+      <div className="flex flex-wrap gap-3">
+        {legs.map((leg, i) => (
+          <label key={leg.id} className="flex items-center gap-2 text-sm text-slate-700">
+            <input type="checkbox" name="legIds" value={leg.id} className="size-4 rounded border-slate-300" />
+            {legOptionLabel(leg, i)}
+          </label>
+        ))}
+      </div>
+    </Field>
+  );
+}
+
 /** Formulário de "adicionar/editar assento" — trecho + viajante (ou fixos, lendo-se no modo edição) + o assento. */
 export function BookingSeatFields({
   legs,
@@ -771,38 +795,50 @@ export function BookingSeatFields({
 
 const INCLUDED_LABEL = { true: "Incluso", false: "Não incluso" } as const;
 
-/** Formulário de "adicionar/editar bagagem" — trecho + viajante (ou fixos, no modo edição) + as 3 opções de bagagem. */
+function CheckedSuitcaseSelect({ name, defaultValue }: { name: string; defaultValue: number }) {
+  return (
+    <select name={name} defaultValue={String(defaultValue)} className={inputCls}>
+      <option value="0">0</option>
+      <option value="1">1</option>
+      <option value="2">2</option>
+      <option value="3">3</option>
+    </select>
+  );
+}
+
+/** Formulário de "adicionar/editar bagagem" — viajante + trecho(s) (ou fixos, no modo edição) + as 4 opções de bagagem. */
 export function BookingBaggageFields({
   legs,
   travelers,
   baggage,
 }: {
   legs: LegOption[];
+  /** Na adição, já vem filtrada pelo chamador (só viajantes com voucher e com algum trecho sem bagagem ainda). */
   travelers: { id: string | null; name: string }[];
-  /** Pré-preenche pra editar uma bagagem já lançada — trecho/viajante ficam fixos. */
+  /** Pré-preenche pra editar uma bagagem já lançada — viajante/trecho ficam fixos. */
   baggage?: {
     legLabel: string;
     travelerName: string;
     bagIncluded: boolean;
     smallSuitcaseIncluded: boolean;
     checkedSuitcaseCount: number;
+    checkedSuitcase32Count: number;
   } | null;
 }) {
   return (
     <>
       {baggage ? (
         <>
-          <Field label="Trecho" className="sm:col-span-3">
-            <input value={baggage.legLabel} disabled className={inputCls} />
-          </Field>
           <Field label="Viajante" className="sm:col-span-3">
             <input value={baggage.travelerName} disabled className={inputCls} />
+          </Field>
+          <Field label="Trecho" className="sm:col-span-3">
+            <input value={baggage.legLabel} disabled className={inputCls} />
           </Field>
         </>
       ) : (
         <>
-          <LegSelect legs={legs} />
-          <Field label="Viajante" className="sm:col-span-3">
+          <Field label="Viajante" className="sm:col-span-6">
             <select name="travelerId" required className={inputCls}>
               <option value="">Selecione…</option>
               {travelers.map((tr) => (
@@ -812,6 +848,7 @@ export function BookingBaggageFields({
               ))}
             </select>
           </Field>
+          <LegCheckboxGroup legs={legs} />
         </>
       )}
       <Field label="Bolsa ou mochila" className="sm:col-span-2">
@@ -827,12 +864,10 @@ export function BookingBaggageFields({
         </select>
       </Field>
       <Field label="Mala despachada (23kg)" className="sm:col-span-2">
-        <select name="checkedSuitcaseCount" defaultValue={String(baggage?.checkedSuitcaseCount ?? 0)} className={inputCls}>
-          <option value="0">0</option>
-          <option value="1">1</option>
-          <option value="2">2</option>
-          <option value="3">3</option>
-        </select>
+        <CheckedSuitcaseSelect name="checkedSuitcaseCount" defaultValue={baggage?.checkedSuitcaseCount ?? 0} />
+      </Field>
+      <Field label="Mala despachada (32kg)" className="sm:col-span-2">
+        <CheckedSuitcaseSelect name="checkedSuitcase32Count" defaultValue={baggage?.checkedSuitcase32Count ?? 0} />
       </Field>
     </>
   );

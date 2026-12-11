@@ -449,6 +449,13 @@
       "when": 1795021657618,
       "tag": "0063_booking_seats_and_baggages",
       "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1797007055610,
+      "tag": "0064_booking_baggage_32kg",
+      "breakpoints": true
     }
   ]
 }

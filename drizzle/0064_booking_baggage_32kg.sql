@@ -1,0 +1,1 @@
+ALTER TABLE "booking_baggages" ADD COLUMN "checked_suitcase_32_count" integer DEFAULT 0 NOT NULL;
