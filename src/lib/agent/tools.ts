@@ -13,7 +13,7 @@ import { getActivityRouteUrls, getLodgingRouteUrls } from "@/services/routes";
 import { listTravelerTickets, listTripTickets } from "@/services/tickets";
 import { listTravelerPasses, listTripPasses, listUsagesForPasses } from "@/services/passes";
 import { listExpenseCategories, listReservationMethods, listTipCategories, toNameMap } from "@/services/catalogs";
-import { listLinkedTrips } from "@/services/telegram-links";
+import { listLinkedTrips, tripStatusLabel } from "@/services/telegram-links";
 import { travelerCanReadDocument } from "@/lib/traveler-access";
 import { readStoredFile } from "@/lib/storage";
 import { sendDocument } from "@/lib/telegram";
@@ -809,16 +809,16 @@ async function execSwitchActiveTrip(ctx: AgentContext, input: Record<string, unk
   const matches = candidates.filter((c) => c.title.toLowerCase().includes(q) || c.destination.toLowerCase().includes(q));
 
   if (matches.length === 0) {
-    const list = candidates.map((c) => c.title).join(", ") || "nenhuma outra viagem vinculada a você";
+    const list = candidates.map((c) => `${c.title} (${tripStatusLabel(c)})`).join(", ") || "nenhuma outra viagem vinculada a você";
     return `Não encontrei nenhuma viagem com "${query}". Viagens disponíveis: ${list}.`;
   }
   if (matches.length > 1) {
-    return `Encontrei mais de uma viagem para "${query}":\n${matches.map((c, i) => `${i + 1}) ${c.title} — ${c.destination}`).join("\n")}\nQual delas? Me diga o nome completo.`;
+    return `Encontrei mais de uma viagem para "${query}":\n${matches.map((c, i) => `${i + 1}) ${c.title} — ${c.destination} — ${tripStatusLabel(c)}`).join("\n")}\nQual delas? Me diga o nome completo.`;
   }
 
   const trip = matches[0];
   await db.update(t.telegramLinks).set({ activeTripId: trip.id }).where(eq(t.telegramLinks.id, ctx.linkId));
-  return `Prontinho! Viagem ativa agora: ${trip.title} — ${trip.destination}. Pode perguntar.`;
+  return `Prontinho! Viagem ativa agora: ${trip.title} — ${trip.destination} (${tripStatusLabel(trip)}). Pode perguntar.`;
 }
 
 export function buildToolExecutor(ctx: AgentContext) {

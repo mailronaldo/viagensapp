@@ -7,7 +7,7 @@ import { checkAgentRateLimit } from "@/lib/agent/rate-limit";
 import { runAgentForMessage } from "@/lib/agent/run";
 import { transcribeAudio } from "@/lib/whisper";
 import { addDocument, validateUpload } from "@/services/documents";
-import { listLinkedTrips } from "@/services/telegram-links";
+import { listLinkedTrips, tripStatusLabel } from "@/services/telegram-links";
 
 type Link = typeof t.telegramLinks.$inferSelect;
 
@@ -61,7 +61,7 @@ async function handleSwitchTrip(chatId: string, link: Link) {
     await sendMessage(chatId, `Você só tem uma viagem: ${candidates[0].title}. Continuando com ela.`);
     return;
   }
-  const list = candidates.map((c, i) => `${i + 1}) ${c.title} — ${c.destination} (${formatDate(c.startDate)} a ${formatDate(c.endDate)})`).join("\n");
+  const list = candidates.map((c, i) => `${i + 1}) ${c.title} — ${c.destination} (${formatDate(c.startDate)} a ${formatDate(c.endDate)}) — ${tripStatusLabel(c)}`).join("\n");
   await sendMessage(chatId, `Qual viagem?\n${list}\nResponda com o número.`);
 }
 
@@ -136,7 +136,7 @@ async function resolveTripContext(chatId: string, link: Link, selectionText: str
       const choiceIndex = selectionText && /^\d+$/.test(selectionText) ? Number(selectionText) - 1 : -1;
       const choice = choiceIndex >= 0 ? candidates[choiceIndex] : undefined;
       if (!choice) {
-        const list = candidates.map((c, i) => `${i + 1}) ${c.title} — ${c.destination} (${formatDate(c.startDate)} a ${formatDate(c.endDate)})`).join("\n");
+        const list = candidates.map((c, i) => `${i + 1}) ${c.title} — ${c.destination} (${formatDate(c.startDate)} a ${formatDate(c.endDate)}) — ${tripStatusLabel(c)}`).join("\n");
         await sendMessage(chatId, `Você tem ${candidates.length} viagens:\n${list}\nResponda com o número de qual você quer falar.`);
         return null;
       }
