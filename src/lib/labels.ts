@@ -64,9 +64,9 @@ export const PAYMENT_FORM_LABEL = {
 } as const;
 
 export const VOUCHER_CHECK_IN_STATUS_LABEL = {
-  AGUARDANDO_ABERTURA: "Aguardando abertura",
-  LIBERADO: "Liberado p/ realização",
-  CONCLUIDO: "Concluído",
+  AGUARDANDO_ABERTURA: "Aguardando check-in",
+  LIBERADO: "Check-in liberado",
+  CONCLUIDO: "Check-in realizado",
 } as const;
 
 export const VOUCHER_CHECK_IN_STATUS_TONE = {

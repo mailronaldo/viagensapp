@@ -5,7 +5,7 @@ import { and, eq } from "drizzle-orm";
 import { db, t } from "@/db";
 import { requireTripAccess } from "@/lib/access";
 import { attachmentFromForm } from "@/lib/attachment";
-import { fail, parseDecimal, parseEnum, str } from "@/lib/form";
+import { fail, parseDecimal, str } from "@/lib/form";
 import { isInTripGroup } from "@/services/trip-travelers";
 import { listClientCurrencyCodes } from "@/services/currencies";
 import { getTransportCategoryId } from "@/services/catalogs";
@@ -39,7 +39,8 @@ async function parseVoucherValues(ownerId: string, formData: FormData, back: str
     reservationCode: str(formData, "reservationCode"),
     ticketNumber: str(formData, "ticketNumber"),
     orderNumber: str(formData, "orderNumber"),
-    checkInStatus: parseEnum(str(formData, "checkInStatus"), ["AGUARDANDO_ABERTURA", "LIBERADO", "CONCLUIDO"] as const, "AGUARDANDO_ABERTURA"),
+    // "Liberado" é calculado na tela a partir do check-in do transporte — nunca gravado aqui.
+    checkInStatus: formData.get("checkInDone") === "on" ? ("CONCLUIDO" as const) : ("AGUARDANDO_ABERTURA" as const),
     price,
     currency: price ? (currency ?? "BRL") : null,
     category: await getTransportCategoryId(),

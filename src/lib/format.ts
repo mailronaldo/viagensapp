@@ -50,3 +50,22 @@ export function todayIn(timeZone: string) {
     day: "2-digit",
   }).format(new Date());
 }
+
+/** "Agora" no fuso informado, em "YYYY-MM-DD HH:MM:SS" — comparável como texto com os wall-clocks do banco. */
+export function nowWallClockIn(timeZone: string) {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-CA", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: false,
+    })
+      .formatToParts(new Date())
+      .map((p) => [p.type, p.value]),
+  );
+  return `${parts.year}-${parts.month}-${parts.day} ${parts.hour}:${parts.minute}:${parts.second}`;
+}

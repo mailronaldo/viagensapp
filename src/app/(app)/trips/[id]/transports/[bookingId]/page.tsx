@@ -4,7 +4,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { ArrowLeft, Pencil } from "lucide-react";
 import { db, t } from "@/db";
 import { requireTripAccess } from "@/lib/access";
-import { formatDateTime, formatMoney } from "@/lib/format";
+import { formatDateTime, formatMoney, nowWallClockIn } from "@/lib/format";
 import { getTripCities, listNeighborhoodsForCities } from "@/services/cities";
 import { listBookingTypes } from "@/services/catalogs";
 import { listClientCurrencyCodes } from "@/services/currencies";
@@ -85,6 +85,13 @@ export default async function EditBookingPage({
     await Promise.all(vouchers.map(async (v) => [v.id, await listPayments("TRANSPORT_VOUCHER", v.id)] as const)),
   );
   const editBack = `/trips/${trip.id}/transports/${booking.id}${day ? `?day=${day}` : ""}`;
+
+  // "Aguardando"/"liberado" são calculados pela data/hora de check-in do transporte — só
+  // "realizado" é marcado manualmente (ver TransportVoucherFields/updateVoucherAction).
+  const checkInDisplayStatus: "AGUARDANDO_ABERTURA" | "LIBERADO" =
+    booking.checkInAt && booking.checkInAt <= nowWallClockIn(trip.timezone) ? "LIBERADO" : "AGUARDANDO_ABERTURA";
+  const effectiveCheckInStatus = (v: { checkInStatus: string }) =>
+    v.checkInStatus === "CONCLUIDO" ? "CONCLUIDO" : checkInDisplayStatus;
 
   // Assentos/bagagens só fazem sentido pra quem já tem voucher deste transporte (voucher do
   // grupo cobre todo mundo; senão, só quem tem voucher individual) — e, dentro desses, só pra
@@ -238,7 +245,7 @@ export default async function EditBookingPage({
                         </p>
                       </div>
                       <span className="flex items-center gap-3">
-                        <Tag tone={VOUCHER_CHECK_IN_STATUS_TONE[v.checkInStatus]}>{VOUCHER_CHECK_IN_STATUS_LABEL[v.checkInStatus]}</Tag>
+                        <Tag tone={VOUCHER_CHECK_IN_STATUS_TONE[effectiveCheckInStatus(v)]}>{VOUCHER_CHECK_IN_STATUS_LABEL[effectiveCheckInStatus(v)]}</Tag>
                         <Tag tone={VALUE_STATUS_TONE[v.status]}>{VALUE_STATUS_LABEL[v.status]}</Tag>
                         <span className="text-xs text-brand-700 group-open:hidden">editar</span>
                         <span className="hidden text-xs text-brand-700 group-open:inline">fechar</span>
@@ -271,6 +278,7 @@ export default async function EditBookingPage({
                               ? { name: voucherDocById.get(v.boardingPassDocumentId) ?? "cartão de embarque", href: `/api/files/${trip.id}/${v.boardingPassDocumentId}` }
                               : null
                           }
+                          checkInDisplayStatus={checkInDisplayStatus}
                         />
                         <div className="sm:col-span-6">
                           <button className={btnPrimary}>Salvar voucher</button>
@@ -311,6 +319,7 @@ export default async function EditBookingPage({
                 travelers={availableTravelerOptions}
                 currencies={currencies}
                 allowGroup={!groupVoucherExists}
+                checkInDisplayStatus={checkInDisplayStatus}
               />
               <div className="sm:col-span-6">
                 <button className={btnPrimary}>Adicionar voucher</button>

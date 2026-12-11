@@ -645,6 +645,7 @@ export function TransportVoucherFields({
   scopeLabel,
   attachment,
   boardingPassAttachment,
+  checkInDisplayStatus,
   allowGroup = true,
 }: {
   trip: { baseCurrency: string };
@@ -665,6 +666,8 @@ export function TransportVoucherFields({
   scopeLabel?: string;
   attachment?: { name: string; href: string } | null;
   boardingPassAttachment?: { name: string; href: string } | null;
+  /** Status calculado a partir do check-in do transporte (data/hora) — só usado quando ainda não foi marcado "realizado". */
+  checkInDisplayStatus?: "AGUARDANDO_ABERTURA" | "LIBERADO";
   /** Esconde a opção "Grupo" quando já existe um voucher de grupo pra este transporte. */
   allowGroup?: boolean;
 }) {
@@ -699,14 +702,16 @@ export function TransportVoucherFields({
       <Field label="Número do pedido" hint="Apenas quando for uma compra por viajante." className="sm:col-span-3">
         <input name="orderNumber" defaultValue={voucher?.orderNumber ?? ""} className={inputCls} />
       </Field>
-      <Field label="Check-in" className="sm:col-span-2">
-        <select name="checkInStatus" defaultValue={voucher?.checkInStatus ?? "AGUARDANDO_ABERTURA"} className={inputCls}>
-          {Object.entries(VOUCHER_CHECK_IN_STATUS_LABEL).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
+      <Field label="Check-in" hint="Aguardando/liberado é calculado pela data do check-in do transporte." className="sm:col-span-3">
+        <div className="flex h-9 items-center gap-2">
+          <label className="inline-flex items-center gap-2 text-sm text-slate-700">
+            <input type="checkbox" name="checkInDone" defaultChecked={voucher?.checkInStatus === "CONCLUIDO"} />
+            {VOUCHER_CHECK_IN_STATUS_LABEL.CONCLUIDO}
+          </label>
+          {voucher?.checkInStatus !== "CONCLUIDO" && (
+            <span className="text-xs text-slate-500">({VOUCHER_CHECK_IN_STATUS_LABEL[checkInDisplayStatus ?? "AGUARDANDO_ABERTURA"]})</span>
+          )}
+        </div>
       </Field>
       <Field label="Valor" className="sm:col-span-2">
         <input name="price" inputMode="decimal" defaultValue={dec(voucher?.price)} placeholder="0,00" className={inputCls} />
