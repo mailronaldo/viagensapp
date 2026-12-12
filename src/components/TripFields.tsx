@@ -582,6 +582,10 @@ export function BookingFields({
       <Field label="Detalhes" className="sm:col-span-6">
         <textarea name="details" rows={2} defaultValue={booking?.details ?? ""} className={inputCls} />
       </Field>
+      <label className="flex items-center gap-2 text-sm sm:col-span-6">
+        <input type="checkbox" name="notificationsEnabled" defaultChecked={booking?.notificationsEnabled ?? false} className="rounded" />
+        Avisar o dono da viagem (Telegram + email) na abertura do check-in e 24h/12h antes do embarque
+      </label>
       <p className="text-xs text-slate-500 sm:col-span-6">
         Código de reserva, voucher e custo ficam no painel “Voucher/Reserva”, logo abaixo (depois de salvar).
       </p>

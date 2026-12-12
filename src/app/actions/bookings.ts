@@ -109,6 +109,7 @@ async function parseBooking(tripId: string, formData: FormData, back: string) {
     checkInAt: toWallClock(checkInAt),
     tripType: parseTripType(formData),
     details: str(formData, "details"),
+    notificationsEnabled: formData.get("notificationsEnabled") === "on",
   };
 }
 

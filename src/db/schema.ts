@@ -31,6 +31,9 @@ export const valueStatus = pgEnum("value_status", ["ESTIMADO", "A_PAGAR", "PAGO"
 export const bookingTripType = pgEnum("booking_trip_type", ["ONE_WAY", "ROUND_TRIP", "MULTI_LEG"]);
 // Status do check-in online do voucher: ainda não abriu, já dá pra fazer, ou já foi feito.
 export const voucherCheckInStatus = pgEnum("voucher_check_in_status", ["AGUARDANDO_ABERTURA", "LIBERADO", "CONCLUIDO"]);
+// Os 3 avisos automáticos de um transporte: abertura do check-in, 24h e 12h
+// antes do embarque — ver `transportNotificationsSent`.
+export const transportNotificationType = pgEnum("transport_notification_type", ["CHECKIN_OPEN", "H24", "H12"]);
 // Encomendas (tabela `errands`) têm três dimensões de status independentes,
 // diferente do resto do app (que usa `valueStatus` combinando valor+pagamento
 // num só campo): quanto o valor é conhecido, se já foi pago, e em que ponto
@@ -391,8 +394,26 @@ export const bookings = pgTable(
     checkInAt: timestamp("check_in_at", { mode: "string" }),
     tripType: bookingTripType("trip_type").notNull().default("ONE_WAY"),
     details: text("details"),
+    // Liga os 3 avisos automáticos (check-in, 24h e 12h antes do embarque)
+    // pro dono da viagem, por Telegram + email — ver `transportNotificationsSent`.
+    notificationsEnabled: boolean("notifications_enabled").notNull().default(false),
   },
   (t) => [index("bookings_trip_idx").on(t.tripId)],
+);
+
+// Controle de idempotência dos avisos automáticos de transporte: cada tipo é
+// enviado no máximo 1 vez por transporte (ver src/services/transport-notifications.ts).
+export const transportNotificationsSent = pgTable(
+  "transport_notifications_sent",
+  {
+    id: id(),
+    bookingId: text("booking_id")
+      .notNull()
+      .references(() => bookings.id, { onDelete: "cascade" }),
+    type: transportNotificationType("type").notNull(),
+    sentAt: timestamp("sent_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("transport_notifications_sent_booking_type_unique").on(t.bookingId, t.type)],
 );
 
 // Trechos do transporte: 1 pra somente ida, 2 (ida/volta) pra ida e volta, ou

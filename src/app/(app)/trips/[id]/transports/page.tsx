@@ -1,5 +1,5 @@
 import { asc, eq } from "drizzle-orm";
-import { Pencil } from "lucide-react";
+import { Eye, Pencil } from "lucide-react";
 import { db, t } from "@/db";
 import { requireTripAccess } from "@/lib/access";
 import { formatDateTime, formatMoney } from "@/lib/format";
@@ -88,29 +88,39 @@ export default async function BookingsPage({
             return (
               <li key={b.id}>
                 <Card className="relative flex gap-4">
-                  {canWrite && (
-                    <div className="absolute right-3 top-3 flex items-center gap-1">
-                      <Link
-                        href={`/trips/${trip.id}/transports/${b.id}`}
-                        aria-label="Editar"
-                        title="Editar"
-                        className="flex size-7 items-center justify-center rounded-full text-brand-700 hover:bg-brand-50"
-                      >
-                        <Pencil className="size-4" />
-                      </Link>
-                      <ConfirmDeleteButton
-                        label="Remover"
-                        confirmTitle="Remover este transporte?"
-                        confirmDescription="Isso remove o transporte, os trechos e o voucher anexado a ele. Não dá pra desfazer."
-                        deleteAction={deleteBookingAction.bind(null, trip.id, b.id)}
-                        size="sm"
-                      />
-                    </div>
-                  )}
+                  <div className="absolute right-3 top-3 flex items-center gap-1">
+                    <Link
+                      href={`/trips/${trip.id}/transports/${b.id}/details`}
+                      aria-label="Ver detalhes"
+                      title="Ver detalhes"
+                      className="flex size-7 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100"
+                    >
+                      <Eye className="size-4" />
+                    </Link>
+                    {canWrite && (
+                      <>
+                        <Link
+                          href={`/trips/${trip.id}/transports/${b.id}`}
+                          aria-label="Editar"
+                          title="Editar"
+                          className="flex size-7 items-center justify-center rounded-full text-brand-700 hover:bg-brand-50"
+                        >
+                          <Pencil className="size-4" />
+                        </Link>
+                        <ConfirmDeleteButton
+                          label="Remover"
+                          confirmTitle="Remover este transporte?"
+                          confirmDescription="Isso remove o transporte, os trechos e o voucher anexado a ele. Não dá pra desfazer."
+                          deleteAction={deleteBookingAction.bind(null, trip.id, b.id)}
+                          size="sm"
+                        />
+                      </>
+                    )}
+                  </div>
                   <span className="text-2xl" aria-hidden>
                     {ICON[b.type] ?? "📌"}
                   </span>
-                  <div className="min-w-0 flex-1 pr-16">
+                  <div className="min-w-0 flex-1 pr-24">
                     <div className="flex flex-wrap items-baseline gap-x-2">
                       <h3 className="font-medium">{b.title}</h3>
                       <span className="text-xs text-slate-500">{typeName[b.type]}</span>
