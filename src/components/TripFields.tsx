@@ -415,6 +415,7 @@ export function LodgingVoucherFields({
 
 /** Um dos dois lados (origem/destino) do trecho de transporte. */
 type LegValue = {
+  checkInAt?: string | null;
   originAt: string | null;
   originLocation: string | null;
   originCityId: string | null;
@@ -492,8 +493,11 @@ export function LegFields({
 }) {
   return (
     <>
-      <Field label="Código da viagem" hint="Número do voo, linha de trem, ônibus etc." className="sm:col-span-6">
+      <Field label="Código da viagem" hint="Número do voo, linha de trem, ônibus etc." className="sm:col-span-4">
         <input name="code" defaultValue={leg?.code ?? ""} className={inputCls} />
+      </Field>
+      <Field label="Check-in a partir de" className="sm:col-span-2">
+        <input name="checkInAt" type="datetime-local" defaultValue={local(leg?.checkInAt)} className={inputCls} />
       </Field>
       <LegHalfFields legLabel="Origem" kind="origin" namePrefix="origin" cities={cities} neighborhoods={neighborhoods} leg={leg} defaultDateTime={defaultDateTime} />
       <LegHalfFields legLabel="Destino" kind="destination" namePrefix="destination" cities={cities} neighborhoods={neighborhoods} leg={leg} />
@@ -543,15 +547,15 @@ export function BookingFields({
       <Field label="URL para gerenciamento" hint="Site da companhia pra gerenciar a reserva/check-in." className="sm:col-span-4">
         <input name="managementUrl" type="url" defaultValue={booking?.managementUrl ?? ""} className={inputCls} />
       </Field>
-      <Field label="Check-in a partir de" className="sm:col-span-2">
-        <input name="checkInAt" type="datetime-local" defaultValue={local(booking?.checkInAt)} className={inputCls} />
-      </Field>
       <TripTypeToggle
         initialTripType={booking?.tripType}
         oneWay={
           <>
-            <Field label="Código da viagem" hint="Número do voo, linha de trem, ônibus etc." className="sm:col-span-6">
+            <Field label="Código da viagem" hint="Número do voo, linha de trem, ônibus etc." className="sm:col-span-4">
               <input name="code" defaultValue={outbound?.code ?? ""} className={inputCls} />
+            </Field>
+            <Field label="Check-in a partir de" className="sm:col-span-2">
+              <input name="checkInAt" type="datetime-local" defaultValue={local(outbound?.checkInAt)} className={inputCls} />
             </Field>
             <LegHalfFields legLabel="Origem" kind="origin" namePrefix="origin" cities={cities} neighborhoods={neighborhoods} leg={outbound} defaultDateTime={defaultDateTime} />
             <LegHalfFields legLabel="Destino" kind="destination" namePrefix="destination" cities={cities} neighborhoods={neighborhoods} leg={outbound} />
@@ -559,13 +563,19 @@ export function BookingFields({
         }
         roundTrip={
           <>
-            <Field label="Código da viagem (ida)" hint="Número do voo, linha de trem, ônibus etc." className="sm:col-span-6">
+            <Field label="Código da viagem (ida)" hint="Número do voo, linha de trem, ônibus etc." className="sm:col-span-4">
               <input name="code" defaultValue={outbound?.code ?? ""} className={inputCls} />
+            </Field>
+            <Field label="Check-in a partir de (ida)" className="sm:col-span-2">
+              <input name="checkInAt" type="datetime-local" defaultValue={local(outbound?.checkInAt)} className={inputCls} />
             </Field>
             <LegHalfFields legLabel="Origem (ida)" kind="origin" namePrefix="origin" cities={cities} neighborhoods={neighborhoods} leg={outbound} defaultDateTime={defaultDateTime} />
             <LegHalfFields legLabel="Destino (ida)" kind="destination" namePrefix="destination" cities={cities} neighborhoods={neighborhoods} leg={outbound} />
-            <Field label="Código da viagem (volta)" hint="Número do voo, linha de trem, ônibus etc." className="sm:col-span-6">
+            <Field label="Código da viagem (volta)" hint="Número do voo, linha de trem, ônibus etc." className="sm:col-span-4">
               <input name="returnCode" defaultValue={inbound?.code ?? ""} className={inputCls} />
+            </Field>
+            <Field label="Check-in a partir de (volta)" className="sm:col-span-2">
+              <input name="returnCheckInAt" type="datetime-local" defaultValue={local(inbound?.checkInAt)} className={inputCls} />
             </Field>
             <LegHalfFields legLabel="Origem (volta)" kind="origin" namePrefix="returnOrigin" cities={cities} neighborhoods={neighborhoods} leg={inbound} />
             <LegHalfFields legLabel="Destino (volta)" kind="destination" namePrefix="returnDestination" cities={cities} neighborhoods={neighborhoods} leg={inbound} />
@@ -799,16 +809,20 @@ function LegCheckboxGroup({ legs }: { legs: LegOption[] }) {
   );
 }
 
-/** Formulário de "adicionar/editar assento" — trecho + viajante (ou fixos, lendo-se no modo edição) + o assento. */
+/** Formulário de "adicionar/editar assento" — trecho + viajante (ou fixos, lendo-se no modo edição) + o assento + custo opcional. */
 export function BookingSeatFields({
+  trip,
   legs,
   travelers,
+  currencies,
   seat,
 }: {
+  trip: { baseCurrency: string };
   legs: LegOption[];
   travelers: { id: string | null; name: string }[];
+  currencies: string[];
   /** Pré-preenche pra editar um assento já lançado — trecho/viajante ficam fixos. */
-  seat?: { legLabel: string; travelerName: string; seat: string } | null;
+  seat?: { legLabel: string; travelerName: string; seat: string; price: string | null; currency: string | null } | null;
 }) {
   return (
     <>
@@ -836,8 +850,16 @@ export function BookingSeatFields({
           </Field>
         </>
       )}
-      <Field label="Assento" hint="Ex.: 12A" className="sm:col-span-6">
+      <Field label="Assento" hint="Ex.: 12A" className="sm:col-span-3">
         <input name="seat" required defaultValue={seat?.seat ?? ""} className={inputCls} />
+      </Field>
+      <Field label="Valor" hint="Taxa de assento, se tiver." className="sm:col-span-2">
+        <input name="price" inputMode="decimal" defaultValue={dec(seat?.price)} placeholder="0,00" className={inputCls} />
+      </Field>
+      <Field label="Moeda" className="sm:col-span-1">
+        <select name="currency" defaultValue={seat?.currency ?? trip.baseCurrency} className={inputCls}>
+          <CurrencyOptions currencies={currencies} />
+        </select>
       </Field>
     </>
   );

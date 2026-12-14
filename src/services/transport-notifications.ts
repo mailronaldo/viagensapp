@@ -34,11 +34,14 @@ function parseWallClock(wallClock: string): number {
 }
 
 export type DueReminder = {
+  legId: string;
   bookingId: string;
   tripId: string;
   tripTitle: string;
   ownerId: string;
   bookingTitle: string;
+  /** Só preenchido quando o transporte tem mais de 1 trecho, pra diferenciar ida/volta/trecho N no aviso. */
+  legLabel: string | null;
   type: keyof typeof REMINDER_LABEL;
   triggerAt: string;
   now: string;
@@ -47,13 +50,12 @@ export type DueReminder = {
   legOriginAt: string | null;
 };
 
-/** Transportes com notificação ligada cujo aviso (check-in/24h/12h) já venceu e ainda não foi enviado. */
+/** Trechos com notificação ligada cujo aviso (check-in/24h/12h) já venceu e ainda não foi enviado. */
 export async function computeDueReminders(): Promise<DueReminder[]> {
-  const rows = await db
+  const bookingRows = await db
     .select({
       bookingId: t.bookings.id,
       bookingTitle: t.bookings.title,
-      checkInAt: t.bookings.checkInAt,
       tripId: t.trips.id,
       tripTitle: t.trips.title,
       ownerId: t.trips.ownerId,
@@ -62,43 +64,59 @@ export async function computeDueReminders(): Promise<DueReminder[]> {
     .from(t.bookings)
     .innerJoin(t.trips, eq(t.trips.id, t.bookings.tripId))
     .where(eq(t.bookings.notificationsEnabled, true));
-  if (rows.length === 0) return [];
+  if (bookingRows.length === 0) return [];
 
-  const bookingIds = rows.map((r) => r.bookingId);
-  const [firstLegs, sentRows] = await Promise.all([
-    db
-      .select({ bookingId: t.bookingLegs.bookingId, originAt: t.bookingLegs.originAt, originLocation: t.bookingLegs.originLocation, destinationLocation: t.bookingLegs.destinationLocation })
-      .from(t.bookingLegs)
-      .where(and(inArray(t.bookingLegs.bookingId, bookingIds), eq(t.bookingLegs.legOrder, 1))),
-    db.select().from(t.transportNotificationsSent).where(inArray(t.transportNotificationsSent.bookingId, bookingIds)),
-  ]);
-  const firstLegByBooking = new Map(firstLegs.map((l) => [l.bookingId, l]));
-  const sentSet = new Set(sentRows.map((s) => `${s.bookingId}:${s.type}`));
+  const bookingIds = bookingRows.map((r) => r.bookingId);
+  const bookingById = new Map(bookingRows.map((r) => [r.bookingId, r]));
+  const legs = await db
+    .select({
+      legId: t.bookingLegs.id,
+      bookingId: t.bookingLegs.bookingId,
+      legOrder: t.bookingLegs.legOrder,
+      checkInAt: t.bookingLegs.checkInAt,
+      originAt: t.bookingLegs.originAt,
+      originLocation: t.bookingLegs.originLocation,
+      destinationLocation: t.bookingLegs.destinationLocation,
+    })
+    .from(t.bookingLegs)
+    .where(inArray(t.bookingLegs.bookingId, bookingIds));
+  if (legs.length === 0) return [];
+
+  const legsPerBooking = new Map<string, number>();
+  for (const leg of legs) legsPerBooking.set(leg.bookingId, (legsPerBooking.get(leg.bookingId) ?? 0) + 1);
+
+  const legIds = legs.map((l) => l.legId);
+  const sentRows = await db.select().from(t.transportNotificationsSent).where(inArray(t.transportNotificationsSent.legId, legIds));
+  const sentSet = new Set(sentRows.map((s) => `${s.legId}:${s.type}`));
 
   const due: DueReminder[] = [];
-  for (const r of rows) {
+  for (const leg of legs) {
+    const r = bookingById.get(leg.bookingId);
+    if (!r) continue;
     const now = nowWallClockIn(r.timezone);
-    const leg = firstLegByBooking.get(r.bookingId);
     const candidates: { type: DueReminder["type"]; triggerAt: string | null }[] = [
-      { type: "CHECKIN_OPEN", triggerAt: r.checkInAt },
-      { type: "H24", triggerAt: leg?.originAt ? subtractHours(leg.originAt, 24) : null },
-      { type: "H12", triggerAt: leg?.originAt ? subtractHours(leg.originAt, 12) : null },
+      { type: "CHECKIN_OPEN", triggerAt: leg.checkInAt },
+      { type: "H24", triggerAt: leg.originAt ? subtractHours(leg.originAt, 24) : null },
+      { type: "H12", triggerAt: leg.originAt ? subtractHours(leg.originAt, 12) : null },
     ];
+    const multiLeg = (legsPerBooking.get(leg.bookingId) ?? 0) > 1;
     for (const c of candidates) {
       if (!c.triggerAt || c.triggerAt > now) continue;
-      if (sentSet.has(`${r.bookingId}:${c.type}`)) continue;
+      if (sentSet.has(`${leg.legId}:${c.type}`)) continue;
       due.push({
+        legId: leg.legId,
         bookingId: r.bookingId,
         tripId: r.tripId,
         tripTitle: r.tripTitle,
         ownerId: r.ownerId,
         bookingTitle: r.bookingTitle,
+        legLabel: multiLeg ? `Trecho ${leg.legOrder}` : null,
         type: c.type,
         triggerAt: c.triggerAt,
         now,
-        legOrigin: leg?.originLocation ?? null,
-        legDestination: leg?.destinationLocation ?? null,
-        legOriginAt: leg?.originAt ?? null,
+        legOrigin: leg.originLocation,
+        legDestination: leg.destinationLocation,
+        legOriginAt: leg.originAt,
       });
     }
   }
@@ -117,7 +135,7 @@ async function notifyOwner(item: DueReminder): Promise<void> {
 
   const route = [item.legOrigin, item.legDestination].filter(Boolean).join(" → ");
   const lines = [
-    `✈ ${item.tripTitle} — ${item.bookingTitle}`,
+    `✈ ${item.tripTitle} — ${item.bookingTitle}${item.legLabel ? ` (${item.legLabel})` : ""}`,
     REMINDER_LABEL[item.type],
     route ? route : null,
     item.legOriginAt ? `Embarque: ${formatDateTime(item.legOriginAt)}` : null,
@@ -130,7 +148,7 @@ async function notifyOwner(item: DueReminder): Promise<void> {
     owner?.email ? sendEmail({ to: owner.email, subject: `${item.tripTitle} — ${item.bookingTitle}`, html }) : Promise.resolve(),
   ]);
   for (const r of results) {
-    if (r.status === "rejected") console.error("[transport-notifications] falha ao notificar", item.bookingId, item.type, r.reason);
+    if (r.status === "rejected") console.error("[transport-notifications] falha ao notificar", item.legId, item.type, r.reason);
   }
 }
 
@@ -142,6 +160,6 @@ export async function runTransportNotificationsSweep(): Promise<void> {
     if (ageHours <= GRACE_HOURS) {
       await notifyOwner(item);
     }
-    await db.insert(t.transportNotificationsSent).values({ bookingId: item.bookingId, type: item.type }).onConflictDoNothing();
+    await db.insert(t.transportNotificationsSent).values({ legId: item.legId, type: item.type }).onConflictDoNothing();
   }
 }

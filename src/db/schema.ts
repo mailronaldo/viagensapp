@@ -390,8 +390,6 @@ export const bookings = pgTable(
     // cobre todo mundo); quando a compra é por viajante, isso fica no voucher.
     orderNumber: text("order_number"),
     managementUrl: text("management_url"),
-    // Dia/hora em que o check-in online já pode ser feito.
-    checkInAt: timestamp("check_in_at", { mode: "string" }),
     tripType: bookingTripType("trip_type").notNull().default("ONE_WAY"),
     details: text("details"),
     // Liga os 3 avisos automáticos (check-in, 24h e 12h antes do embarque)
@@ -402,18 +400,18 @@ export const bookings = pgTable(
 );
 
 // Controle de idempotência dos avisos automáticos de transporte: cada tipo é
-// enviado no máximo 1 vez por transporte (ver src/services/transport-notifications.ts).
+// enviado no máximo 1 vez por trecho (ver src/services/transport-notifications.ts).
 export const transportNotificationsSent = pgTable(
   "transport_notifications_sent",
   {
     id: id(),
-    bookingId: text("booking_id")
+    legId: text("leg_id")
       .notNull()
-      .references(() => bookings.id, { onDelete: "cascade" }),
+      .references(() => bookingLegs.id, { onDelete: "cascade" }),
     type: transportNotificationType("type").notNull(),
     sentAt: timestamp("sent_at").notNull().defaultNow(),
   },
-  (t) => [uniqueIndex("transport_notifications_sent_booking_type_unique").on(t.bookingId, t.type)],
+  (t) => [uniqueIndex("transport_notifications_sent_leg_type_unique").on(t.legId, t.type)],
 );
 
 // Trechos do transporte: 1 pra somente ida, 2 (ida/volta) pra ida e volta, ou
@@ -428,6 +426,10 @@ export const bookingLegs = pgTable(
       .notNull()
       .references(() => bookings.id, { onDelete: "cascade" }),
     legOrder: integer("leg_order").notNull(),
+    // Dia/hora em que o check-in online deste trecho já pode ser feito —
+    // cada trecho (ida, volta, cada perna de um multi-trechos) abre em
+    // horário diferente.
+    checkInAt: timestamp("check_in_at", { mode: "string" }),
     originAt: timestamp("origin_at", { mode: "string" }),
     destinationAt: timestamp("destination_at", { mode: "string" }),
     originLocation: text("origin_location"),
@@ -460,6 +462,13 @@ export const bookingSeats = pgTable(
       .references(() => bookingLegs.id, { onDelete: "cascade" }),
     travelerId: text("traveler_id").references(() => travelers.id, { onDelete: "cascade" }),
     seat: text("seat").notNull(),
+    // Custo opcional do assento (ex.: taxa de assento com mais espaço) —
+    // mesmo molde de `transportVouchers`, entra no sistema genérico de
+    // pagamentos como `sourceType = "BOOKING_SEAT"` (ver services/payments.ts).
+    price: numeric("price", { precision: 12, scale: 2 }),
+    currency: text("currency"),
+    status: valueStatus("status").notNull().default("ESTIMADO"),
+    category: text("category").references(() => expenseCategories.id),
     createdAt: createdAt(),
   },
   (t) => [
@@ -972,6 +981,7 @@ export const paymentSourceType = pgEnum("payment_source_type", [
   "TRAVEL_INSURANCE",
   "ITEM_EXPENSE",
   "CHIP",
+  "BOOKING_SEAT",
 ]);
 
 // Pagamentos lançados contra um custo de qualquer módulo da viagem: cada um

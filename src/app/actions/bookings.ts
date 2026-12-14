@@ -44,13 +44,14 @@ async function parseLeg(formData: FormData, tripId: string, prefix: string, back
   };
 }
 
-/** Lê um trecho completo (origem + destino) do form, com o par de prefixos indicado. */
+/** Lê um trecho completo (origem + destino + check-in) do form, com o par de prefixos indicado. */
 async function parseLegPair(
   formData: FormData,
   tripId: string,
   originPrefix: string,
   destinationPrefix: string,
   codeField: string,
+  checkInField: string,
   back: string,
 ) {
   const origin = await parseLeg(formData, tripId, originPrefix, back);
@@ -58,6 +59,8 @@ async function parseLegPair(
   if (origin.at && destination.at && destination.at < origin.at) {
     fail(back, "O destino não pode ser antes da origem.");
   }
+  const checkInAt = str(formData, checkInField);
+  if (checkInAt && !LOCAL_DATETIME.test(checkInAt)) fail(back, "Data/hora de check-in inválida.");
   return {
     originAt: origin.at,
     originLocation: origin.location,
@@ -68,6 +71,7 @@ async function parseLegPair(
     destinationCityId: destination.cityId,
     destinationNeighborhoodId: destination.neighborhoodId,
     code: str(formData, codeField),
+    checkInAt: toWallClock(checkInAt),
   };
 }
 
@@ -78,14 +82,14 @@ async function parseLegPair(
 async function parseLegs(formData: FormData, tripId: string, tripType: string, back: string) {
   if (tripType === "MULTI_LEG") return [];
   if (tripType === "ROUND_TRIP") {
-    const outbound = await parseLegPair(formData, tripId, "origin", "destination", "code", back);
-    const inbound = await parseLegPair(formData, tripId, "returnOrigin", "returnDestination", "returnCode", back);
+    const outbound = await parseLegPair(formData, tripId, "origin", "destination", "code", "checkInAt", back);
+    const inbound = await parseLegPair(formData, tripId, "returnOrigin", "returnDestination", "returnCode", "returnCheckInAt", back);
     return [
       { legOrder: 1, ...outbound },
       { legOrder: 2, ...inbound },
     ];
   }
-  const oneWay = await parseLegPair(formData, tripId, "origin", "destination", "code", back);
+  const oneWay = await parseLegPair(formData, tripId, "origin", "destination", "code", "checkInAt", back);
   return [{ legOrder: 1, ...oneWay }];
 }
 
@@ -97,16 +101,12 @@ async function parseBooking(tripId: string, formData: FormData, back: string) {
   const [bookingType] = await db.select({ id: t.bookingTypes.id }).from(t.bookingTypes).where(eq(t.bookingTypes.id, type)).limit(1);
   if (!bookingType) fail(back, "Tipo de transporte inválido.");
 
-  const checkInAt = str(formData, "checkInAt");
-  if (checkInAt && !LOCAL_DATETIME.test(checkInAt)) fail(back, "Data/hora de check-in inválida.");
-
   return {
     type,
     title,
     provider: str(formData, "provider"),
     orderNumber: str(formData, "orderNumber"),
     managementUrl: str(formData, "managementUrl"),
-    checkInAt: toWallClock(checkInAt),
     tripType: parseTripType(formData),
     details: str(formData, "details"),
     notificationsEnabled: formData.get("notificationsEnabled") === "on",

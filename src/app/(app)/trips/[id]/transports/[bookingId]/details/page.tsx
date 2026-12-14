@@ -44,8 +44,10 @@ export default async function TransportDetailsPage({ params }: { params: Promise
     : [];
   const voucherDocById = new Map(voucherDocs.map((d) => [d.id, d.fileName]));
 
-  const checkInDisplayStatus: "AGUARDANDO_ABERTURA" | "LIBERADO" =
-    booking.checkInAt && booking.checkInAt <= nowWallClockIn(trip.timezone) ? "LIBERADO" : "AGUARDANDO_ABERTURA";
+  const now = nowWallClockIn(trip.timezone);
+  const checkInDisplayStatus: "AGUARDANDO_ABERTURA" | "LIBERADO" = legs.some((leg) => leg.checkInAt && leg.checkInAt <= now)
+    ? "LIBERADO"
+    : "AGUARDANDO_ABERTURA";
   const effectiveCheckInStatus = (v: { checkInStatus: string }) =>
     v.checkInStatus === "CONCLUIDO" ? "CONCLUIDO" : checkInDisplayStatus;
 
@@ -59,12 +61,21 @@ export default async function TransportDetailsPage({ params }: { params: Promise
     const currency = v.currency ?? trip.baseCurrency;
     costByCurrency.set(currency, (costByCurrency.get(currency) ?? 0) + Number(v.price));
   }
+  for (const s of seats) {
+    if (!s.price) continue;
+    const currency = s.currency ?? trip.baseCurrency;
+    costByCurrency.set(currency, (costByCurrency.get(currency) ?? 0) + Number(s.price));
+  }
 
   const outboundLeg = legs[0];
   const returnLeg = legs.length > 1 ? legs[legs.length - 1] : null;
 
-  const seatsByTraveler = new Map<string | null, { legId: string; seat: string }[]>();
-  for (const s of seats) seatsByTraveler.set(s.travelerId, [...(seatsByTraveler.get(s.travelerId) ?? []), { legId: s.bookingLegId, seat: s.seat }]);
+  const seatsByTraveler = new Map<string | null, { legId: string; seat: string; price: string | null; currency: string | null }[]>();
+  for (const s of seats)
+    seatsByTraveler.set(s.travelerId, [
+      ...(seatsByTraveler.get(s.travelerId) ?? []),
+      { legId: s.bookingLegId, seat: s.seat, price: s.price, currency: s.currency },
+    ]);
   const baggagesByTraveler = new Map<string | null, (typeof baggages)[number][]>();
   for (const bg of baggages) baggagesByTraveler.set(bg.travelerId, [...(baggagesByTraveler.get(bg.travelerId) ?? []), bg]);
   const voucherByTraveler = new Map(vouchers.filter((v) => !v.isGroup).map((v) => [v.travelerId, v]));
@@ -79,6 +90,7 @@ export default async function TransportDetailsPage({ params }: { params: Promise
           route: [leg.originLocation, leg.destinationLocation].filter(Boolean).join(" → ") || "Sem rota definida",
           originAt: leg.originAt ? formatDateTime(leg.originAt) : null,
           destinationAt: leg.destinationAt ? formatDateTime(leg.destinationAt) : null,
+          checkInAt: leg.checkInAt ? formatDateTime(leg.checkInAt) : null,
           code: leg.code,
         };
   const outbound = describeLeg(outboundLeg);
@@ -140,12 +152,6 @@ export default async function TransportDetailsPage({ params }: { params: Promise
               <dd className="font-mono">{booking.orderNumber}</dd>
             </div>
           )}
-          {booking.checkInAt && (
-            <div>
-              <dt className="text-xs text-slate-500">Check-in a partir de</dt>
-              <dd>{formatDateTime(booking.checkInAt)}</dd>
-            </div>
-          )}
         </dl>
         {booking.details && <p className="mt-3 text-sm text-slate-600">{booking.details}</p>}
       </Card>
@@ -171,6 +177,7 @@ export default async function TransportDetailsPage({ params }: { params: Promise
             <>
               <p className="mt-1 text-sm font-medium">{outbound.route}</p>
               {outbound.originAt && <p className="text-xs text-slate-500">{outbound.originAt}</p>}
+              {outbound.checkInAt && <p className="text-xs text-slate-500">Check-in a partir de {outbound.checkInAt}</p>}
               {outbound.code && <p className="text-xs text-slate-400">{outbound.code}</p>}
             </>
           ) : (
@@ -183,6 +190,7 @@ export default async function TransportDetailsPage({ params }: { params: Promise
             <>
               <p className="mt-1 text-sm font-medium">{returnTrip.route}</p>
               {returnTrip.originAt && <p className="text-xs text-slate-500">{returnTrip.originAt}</p>}
+              {returnTrip.checkInAt && <p className="text-xs text-slate-500">Check-in a partir de {returnTrip.checkInAt}</p>}
               {returnTrip.code && <p className="text-xs text-slate-400">{returnTrip.code}</p>}
             </>
           ) : (
@@ -233,7 +241,12 @@ export default async function TransportDetailsPage({ params }: { params: Promise
                 )}
               </p>
               <p className="mt-2 text-xs text-slate-500">
-                Assentos: {mySeats.length > 0 ? mySeats.map((s) => `${legLabelById.get(s.legId) ?? "Trecho"}: ${s.seat}`).join(" · ") : "nenhum lançado"}
+                Assentos:{" "}
+                {mySeats.length > 0
+                  ? mySeats
+                      .map((s) => `${legLabelById.get(s.legId) ?? "Trecho"}: ${s.seat}${s.price ? ` (${formatMoney(s.price, s.currency ?? "BRL")})` : ""}`)
+                      .join(" · ")
+                  : "nenhum lançado"}
               </p>
               <p className="text-xs text-slate-500">
                 Bagagem:{" "}

@@ -50,6 +50,8 @@ async function parseLegValues(formData: FormData, tripId: string, back: string) 
   if (origin.at && destination.at && destination.at < origin.at) {
     fail(back, "O destino não pode ser antes da origem.");
   }
+  const checkInAt = str(formData, "checkInAt");
+  if (checkInAt && !LOCAL_DATETIME.test(checkInAt)) fail(back, "Data/hora de check-in inválida.");
   return {
     originAt: origin.at,
     originLocation: origin.location,
@@ -60,6 +62,7 @@ async function parseLegValues(formData: FormData, tripId: string, back: string) 
     destinationCityId: destination.cityId,
     destinationNeighborhoodId: destination.neighborhoodId,
     code: str(formData, "code"),
+    checkInAt: toWallClock(checkInAt),
   };
 }
 

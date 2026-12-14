@@ -84,12 +84,16 @@ export default async function EditBookingPage({
   const voucherPaymentsByVoucher = new Map(
     await Promise.all(vouchers.map(async (v) => [v.id, await listPayments("TRANSPORT_VOUCHER", v.id)] as const)),
   );
+  const seatPaymentsBySeat = new Map(await Promise.all(seats.map(async (s) => [s.id, await listPayments("BOOKING_SEAT", s.id)] as const)));
   const editBack = `/trips/${trip.id}/transports/${booking.id}${day ? `?day=${day}` : ""}`;
 
-  // "Aguardando"/"liberado" são calculados pela data/hora de check-in do transporte — só
-  // "realizado" é marcado manualmente (ver TransportVoucherFields/updateVoucherAction).
-  const checkInDisplayStatus: "AGUARDANDO_ABERTURA" | "LIBERADO" =
-    booking.checkInAt && booking.checkInAt <= nowWallClockIn(trip.timezone) ? "LIBERADO" : "AGUARDANDO_ABERTURA";
+  // "Aguardando"/"liberado" são calculados pelo check-in de cada trecho — liberado assim que
+  // o de QUALQUER trecho já tiver aberto. Só "realizado" é marcado manualmente (ver
+  // TransportVoucherFields/updateVoucherAction).
+  const now = nowWallClockIn(trip.timezone);
+  const checkInDisplayStatus: "AGUARDANDO_ABERTURA" | "LIBERADO" = legs.some((leg) => leg.checkInAt && leg.checkInAt <= now)
+    ? "LIBERADO"
+    : "AGUARDANDO_ABERTURA";
   const effectiveCheckInStatus = (v: { checkInStatus: string }) =>
     v.checkInStatus === "CONCLUIDO" ? "CONCLUIDO" : checkInDisplayStatus;
 
@@ -171,6 +175,7 @@ export default async function EditBookingPage({
                             {" → "}
                             {[leg.destinationLocation, leg.destinationAt ? formatDateTime(leg.destinationAt) : null].filter(Boolean).join(" · ") ||
                               "Destino não definido"}
+                            {leg.checkInAt ? ` · check-in ${formatDateTime(leg.checkInAt)}` : ""}
                           </p>
                         </div>
                         <span className="flex shrink-0 items-center gap-1">
@@ -344,37 +349,71 @@ export default async function EditBookingPage({
                       <details className="group">
                         <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2 p-3 text-sm">
                           <div className="min-w-0">
-                            <p className="font-medium">{s.seat}</p>
+                            <p className="font-medium">
+                              {s.seat}
+                              {s.price ? <span className="font-normal text-slate-500"> · {formatMoney(s.price, s.currency ?? "BRL")}</span> : null}
+                            </p>
                             <p className="text-xs text-slate-500">
                               {legLabelById.get(s.bookingLegId) ?? "Trecho"} · {travelerPayerName.get(s.travelerId ?? "owner") ?? "Viajante removido"}
                             </p>
                           </div>
-                          <span className="flex shrink-0 items-center gap-1">
-                            <Pencil className="size-4 text-slate-400" aria-hidden />
-                            <ConfirmDeleteButton
-                              label="Excluir"
-                              confirmTitle="Excluir este assento?"
-                              confirmDescription="Isso remove este assento lançado."
-                              deleteAction={deleteSeatAction.bind(null, trip.id, booking.id, s.id)}
-                              size="sm"
-                            />
+                          <span className="flex items-center gap-3">
+                            {s.price && <Tag tone={VALUE_STATUS_TONE[s.status]}>{VALUE_STATUS_LABEL[s.status]}</Tag>}
+                            <span className="flex shrink-0 items-center gap-1">
+                              <Pencil className="size-4 text-slate-400" aria-hidden />
+                              <ConfirmDeleteButton
+                                label="Excluir"
+                                confirmTitle="Excluir este assento?"
+                                confirmDescription="Isso remove este assento lançado e os pagamentos dele."
+                                deleteAction={deleteSeatAction.bind(null, trip.id, booking.id, s.id)}
+                                size="sm"
+                              />
+                            </span>
                           </span>
                         </summary>
                         <div className="border-t border-slate-100 p-3">
                           <form action={updateSeatAction.bind(null, trip.id, booking.id, s.id)} className="grid gap-3 sm:grid-cols-6">
                             <BookingSeatFields
+                              trip={trip}
                               legs={legs}
                               travelers={travelerOptions}
+                              currencies={currencies}
                               seat={{
                                 legLabel: legLabelById.get(s.bookingLegId) ?? "Trecho",
                                 travelerName: travelerPayerName.get(s.travelerId ?? "owner") ?? "Viajante removido",
                                 seat: s.seat,
+                                price: s.price,
+                                currency: s.currency,
                               }}
                             />
                             <div className="sm:col-span-6">
                               <button className={btnPrimary}>Salvar assento</button>
                             </div>
                           </form>
+                          {s.price && (
+                            <div className="mt-4 border-t border-slate-100 pt-3">
+                              <p className="mb-2 text-xs font-medium text-slate-600">
+                                Pagamentos{(seatPaymentsBySeat.get(s.id)?.length ?? 0) > 0 ? ` (${seatPaymentsBySeat.get(s.id)!.length})` : ""}
+                              </p>
+                              <PaymentList
+                                payments={seatPaymentsBySeat.get(s.id) ?? []}
+                                travelerName={travelerPayerName}
+                                travelers={travelerOptions}
+                                currency={s.currency ?? trip.baseCurrency}
+                                editAction={(paymentId) => updatePaymentAction.bind(null, trip.id, "BOOKING_SEAT", s.id, paymentId, editBack)}
+                              />
+                              <form action={addPaymentAction.bind(null, trip.id, "BOOKING_SEAT", s.id, editBack)} className="grid gap-3 sm:grid-cols-6">
+                                <PaymentFields
+                                  travelers={travelerOptions}
+                                  currency={s.currency ?? trip.baseCurrency}
+                                  defaultCostWho={s.travelerId ?? "owner"}
+                                />
+                                <div className="sm:col-span-6">
+                                  <button className={btnPrimary}>Lançar pagamento</button>
+                                </div>
+                              </form>
+                            </div>
+                          )}
                         </div>
                       </details>
                     </li>
@@ -383,7 +422,7 @@ export default async function EditBookingPage({
               )}
               {seatAvailableTravelers.length > 0 ? (
                 <form action={addSeatAction.bind(null, trip.id, booking.id)} className="grid gap-3 sm:grid-cols-6">
-                  <BookingSeatFields legs={legs} travelers={seatAvailableTravelers} />
+                  <BookingSeatFields trip={trip} legs={legs} travelers={seatAvailableTravelers} currencies={currencies} />
                   <div className="sm:col-span-6">
                     <button className={btnPrimary}>Adicionar assento</button>
                   </div>

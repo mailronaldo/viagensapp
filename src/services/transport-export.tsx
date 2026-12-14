@@ -48,8 +48,12 @@ export async function buildTransportExportPdf(trip: Trip, bookingId: string): Pr
   const usedTravelerIds = new Set(vouchers.filter((v) => !v.isGroup).map((v) => v.travelerId));
   const voucherEligibleTravelers = groupVoucher ? travelerOptions : travelerOptions.filter((tr) => usedTravelerIds.has(tr.id));
   const legLabelById = new Map(legs.map((leg, i) => [leg.id, legOptionLabel(leg, i)]));
-  const seatsByTraveler = new Map<string | null, { legId: string; seat: string }[]>();
-  for (const s of seats) seatsByTraveler.set(s.travelerId, [...(seatsByTraveler.get(s.travelerId) ?? []), { legId: s.bookingLegId, seat: s.seat }]);
+  const seatsByTraveler = new Map<string | null, { legId: string; seat: string; price: string | null; currency: string | null }[]>();
+  for (const s of seats)
+    seatsByTraveler.set(s.travelerId, [
+      ...(seatsByTraveler.get(s.travelerId) ?? []),
+      { legId: s.bookingLegId, seat: s.seat, price: s.price, currency: s.currency },
+    ]);
   const baggagesByTraveler = new Map<string | null, (typeof baggages)[number][]>();
   for (const bg of baggages) baggagesByTraveler.set(bg.travelerId, [...(baggagesByTraveler.get(bg.travelerId) ?? []), bg]);
 
@@ -58,6 +62,11 @@ export async function buildTransportExportPdf(trip: Trip, bookingId: string): Pr
     if (!v.price) continue;
     const currency = v.currency ?? trip.baseCurrency;
     costByCurrency.set(currency, (costByCurrency.get(currency) ?? 0) + Number(v.price));
+  }
+  for (const s of seats) {
+    if (!s.price) continue;
+    const currency = s.currency ?? trip.baseCurrency;
+    costByCurrency.set(currency, (costByCurrency.get(currency) ?? 0) + Number(s.price));
   }
 
   const doc = (
@@ -68,7 +77,6 @@ export async function buildTransportExportPdf(trip: Trip, bookingId: string): Pr
           {typeName[booking.type]} {booking.provider ? `· ${booking.provider}` : ""}
         </Text>
         {booking.orderNumber && <Text style={styles.row}>Pedido: {booking.orderNumber}</Text>}
-        {booking.checkInAt && <Text style={styles.row}>Check-in a partir de: {formatDateTime(booking.checkInAt)}</Text>}
         {costByCurrency.size > 0 && (
           <Text style={styles.row}>Custo total: {[...costByCurrency.entries()].map(([c, v]) => formatMoney(v, c)).join(" + ")}</Text>
         )}
@@ -81,6 +89,7 @@ export async function buildTransportExportPdf(trip: Trip, bookingId: string): Pr
             <Text key={leg.id} style={styles.row}>
               {legLabelById.get(leg.id) ?? `Trecho ${i + 1}`}: {[leg.originLocation, leg.destinationLocation].filter(Boolean).join(" → ")}
               {leg.originAt ? ` (${formatDateTime(leg.originAt)})` : ""}
+              {leg.checkInAt ? ` · check-in a partir de ${formatDateTime(leg.checkInAt)}` : ""}
             </Text>
           ))
         )}
@@ -101,7 +110,12 @@ export async function buildTransportExportPdf(trip: Trip, bookingId: string): Pr
                 </Text>
               )}
               <Text style={styles.row}>
-                Assentos: {mySeats.length > 0 ? mySeats.map((s) => `${legLabelById.get(s.legId) ?? "Trecho"}: ${s.seat}`).join(" · ") : "nenhum"}
+                Assentos:{" "}
+                {mySeats.length > 0
+                  ? mySeats
+                      .map((s) => `${legLabelById.get(s.legId) ?? "Trecho"}: ${s.seat}${s.price ? ` (${formatMoney(s.price, s.currency ?? "BRL")})` : ""}`)
+                      .join(" · ")
+                  : "nenhum"}
               </Text>
               <Text style={styles.row}>
                 Bagagem:{" "}
