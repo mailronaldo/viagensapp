@@ -90,6 +90,7 @@ export async function addPassAction(tripId: string, travelerId: string, formData
     travelerId: realTravelerId,
     name,
     provider: str(formData, "provider"),
+    orderNumber: str(formData, "orderNumber"),
     ...mode,
     price,
     currency: price ? (currency ?? "BRL") : null,
@@ -134,6 +135,7 @@ async function updatePass(tripId: string, ownerId: string, passId: string, formD
     .set({
       name,
       provider: str(formData, "provider"),
+      orderNumber: str(formData, "orderNumber"),
       ...mode,
       price,
       currency: price ? (currency ?? "BRL") : null,

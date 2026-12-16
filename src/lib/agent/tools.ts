@@ -652,6 +652,7 @@ async function execGetTicketsAndPasses(ctx: AgentContext, input: Record<string, 
     parts.push(p.status);
     if (p.price) parts.push(`${p.price} ${p.currency ?? ctx.trip.baseCurrency}`);
     if (p.passNumber) parts.push(`nº ${p.passNumber}`);
+    if (p.orderNumber) parts.push(`pedido ${p.orderNumber}`);
     parts.push(remaining);
     if (seeAll) parts.push(`viajante: ${p.travelerName}`);
     let line = `- ${parts.join(" — ")}`;
