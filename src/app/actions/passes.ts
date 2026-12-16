@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { and, asc, eq } from "drizzle-orm";
 import { db, t } from "@/db";
 import { requireTripAccess } from "@/lib/access";
+import { attachmentFromForm } from "@/lib/attachment";
 import { fail, parseDecimal, str } from "@/lib/form";
 import { isInTripGroup } from "@/services/trip-travelers";
 import { listClientCurrencyCodes } from "@/services/currencies";
@@ -85,6 +86,15 @@ export async function addPassAction(tripId: string, travelerId: string, formData
 
   const mode = await parsePassModeValues(formData, back);
 
+  const attachmentDocumentId = await attachmentFromForm({
+    tripId,
+    formData,
+    fileField: "attachment",
+    doc: { type: "TICKET", title: `Passe — ${name}` },
+    back,
+    current: null,
+  });
+
   await db.insert(t.passes).values({
     tripId,
     travelerId: realTravelerId,
@@ -92,6 +102,8 @@ export async function addPassAction(tripId: string, travelerId: string, formData
     provider: str(formData, "provider"),
     orderNumber: str(formData, "orderNumber"),
     reservationCode: str(formData, "reservationCode"),
+    managementUrl: str(formData, "managementUrl"),
+    attachmentDocumentId,
     ...mode,
     price,
     currency: price ? (currency ?? "BRL") : null,
@@ -132,6 +144,16 @@ async function updatePass(tripId: string, ownerId: string, passId: string, formD
     }
   }
 
+  const attachmentDocumentId = await attachmentFromForm({
+    tripId,
+    formData,
+    fileField: "attachment",
+    removeField: "removeAttachment",
+    doc: { type: "TICKET", title: `Passe — ${name}` },
+    back,
+    current: pass.attachmentDocumentId,
+  });
+
   await db
     .update(t.passes)
     .set({
@@ -139,6 +161,8 @@ async function updatePass(tripId: string, ownerId: string, passId: string, formD
       provider: str(formData, "provider"),
       orderNumber: str(formData, "orderNumber"),
       reservationCode: str(formData, "reservationCode"),
+      managementUrl: str(formData, "managementUrl"),
+      attachmentDocumentId,
       ...mode,
       price,
       currency: price ? (currency ?? "BRL") : null,

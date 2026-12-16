@@ -1416,6 +1416,7 @@ export function PassFields({
   currencies,
   passTypes,
   pass,
+  attachment,
 }: {
   trip: { baseCurrency: string };
   currencies: string[];
@@ -1425,6 +1426,7 @@ export function PassFields({
     provider: string | null;
     orderNumber: string | null;
     reservationCode: string | null;
+    managementUrl: string | null;
     passTypeId: string;
     usageMode: string;
     validityDays: number | null;
@@ -1436,6 +1438,7 @@ export function PassFields({
     details: string | null;
     activationDate: string | null;
   } | null;
+  attachment?: { name: string; href: string } | null;
 }) {
   return (
     <>
@@ -1451,6 +1454,17 @@ export function PassFields({
       <Field label="Código da Reserva" className="sm:col-span-2">
         <input name="reservationCode" defaultValue={pass?.reservationCode ?? ""} className={inputCls} />
       </Field>
+      <Field label="URL para gerenciamento" hint="Site do fornecedor pra gerenciar o passe." className="sm:col-span-4">
+        <input name="managementUrl" type="url" defaultValue={pass?.managementUrl ?? ""} className={inputCls} />
+      </Field>
+      <AttachmentField
+        label="Anexar Passe (PDF ou imagem)"
+        name="attachment"
+        removeName="removeAttachment"
+        current={attachment?.name}
+        href={attachment?.href}
+        className="sm:col-span-2"
+      />
       <Field label="Tipo de Passe" className="sm:col-span-2">
         <select name="passTypeId" required defaultValue={pass?.passTypeId ?? ""} className={inputCls}>
           <option value="" disabled>

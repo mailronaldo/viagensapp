@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { db, t } from "@/db";
 import { requireTripAccess } from "@/lib/access";
 import { formatDate, formatMoney } from "@/lib/format";
@@ -68,6 +68,11 @@ export default async function OwnerTravelerHubPage({
         .limit(1)
         .then(([doc]) => (doc ? { name: doc.fileName, href: `/api/files/${trip.id}/${insurance.policyDocumentId}` } : null))
     : null;
+  const passAttachmentIds = passes.map((p) => p.attachmentDocumentId).filter((docId): docId is string => !!docId);
+  const passAttachments = passAttachmentIds.length
+    ? await db.select({ id: t.documents.id, fileName: t.documents.fileName }).from(t.documents).where(inArray(t.documents.id, passAttachmentIds))
+    : [];
+  const passAttachmentById = new Map(passAttachments.map((d) => [d.id, d.fileName]));
 
   return (
     <div className="mx-auto max-w-5xl">
@@ -236,7 +241,17 @@ export default async function OwnerTravelerHubPage({
                             </div>
                           )}
                           <form action={updatePassAction.bind(null, trip.id, "owner", p.id)} className="grid gap-3 sm:grid-cols-6">
-                            <PassFields trip={trip} currencies={currencies} passTypes={passTypes} pass={p} />
+                            <PassFields
+                              trip={trip}
+                              currencies={currencies}
+                              passTypes={passTypes}
+                              pass={p}
+                              attachment={
+                                p.attachmentDocumentId
+                                  ? { name: passAttachmentById.get(p.attachmentDocumentId) ?? "anexo", href: `/api/files/${trip.id}/${p.attachmentDocumentId}` }
+                                  : null
+                              }
+                            />
                             <div className="sm:col-span-6">
                               <button className={btnPrimary}>Salvar passe</button>
                             </div>

@@ -851,6 +851,8 @@ export const passes = pgTable(
     provider: text("provider"),
     orderNumber: text("order_number"),
     reservationCode: text("reservation_code"),
+    managementUrl: text("management_url"),
+    attachmentDocumentId: text("attachment_document_id").references(() => documents.id, { onDelete: "set null" }),
     validityDays: integer("validity_days"),
     maxUses: integer("max_uses"),
     price: numeric("price", { precision: 12, scale: 2 }),

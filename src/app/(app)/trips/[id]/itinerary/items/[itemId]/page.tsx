@@ -75,6 +75,11 @@ export default async function EditItemPage({
     ? await db.select({ id: t.documents.id, fileName: t.documents.fileName }).from(t.documents).where(inArray(t.documents.id, ticketVoucherIds))
     : [];
   const ticketVoucherById = new Map(ticketVouchers.map((v) => [v.id, v.fileName]));
+  const passAttachmentIds = passUsages.map((u) => u.pass.attachmentDocumentId).filter((docId): docId is string => !!docId);
+  const passAttachments = passAttachmentIds.length
+    ? await db.select({ id: t.documents.id, fileName: t.documents.fileName }).from(t.documents).where(inArray(t.documents.id, passAttachmentIds))
+    : [];
+  const passAttachmentById = new Map(passAttachments.map((d) => [d.id, d.fileName]));
   const reservationAttachment = resDoc[0]
     ? { name: resDoc[0].fileName, href: `/api/files/${trip.id}/${item.reservationDocumentId}` }
     : null;
@@ -374,7 +379,17 @@ export default async function EditItemPage({
                         </summary>
                         <div className="border-t border-slate-100 p-3">
                           <form action={updatePassFromItemAction.bind(null, trip.id, itemId, u.pass.id)} className="grid gap-3 sm:grid-cols-6">
-                            <PassFields trip={trip} currencies={currencies} passTypes={passTypes} pass={u.pass} />
+                            <PassFields
+                              trip={trip}
+                              currencies={currencies}
+                              passTypes={passTypes}
+                              pass={u.pass}
+                              attachment={
+                                u.pass.attachmentDocumentId
+                                  ? { name: passAttachmentById.get(u.pass.attachmentDocumentId) ?? "anexo", href: `/api/files/${trip.id}/${u.pass.attachmentDocumentId}` }
+                                  : null
+                              }
+                            />
                             <div className="sm:col-span-6">
                               <button className={btnPrimary}>Salvar passe</button>
                             </div>
