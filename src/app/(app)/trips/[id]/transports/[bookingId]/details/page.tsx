@@ -179,7 +179,8 @@ export default async function TransportDetailsPage({ params }: { params: Promise
           {outbound ? (
             <>
               <p className="mt-1 text-sm font-medium">{outbound.route}</p>
-              {outbound.originAt && <p className="text-xs text-slate-500">{outbound.originAt}</p>}
+              {outbound.originAt && <p className="text-xs text-slate-500">Embarque {outbound.originAt}</p>}
+              {outbound.destinationAt && <p className="text-xs text-slate-500">Chegada {outbound.destinationAt}</p>}
               {outbound.checkInAt && <p className="text-xs text-slate-500">Check-in a partir de {outbound.checkInAt}</p>}
               {outbound.code && <p className="text-xs text-slate-400">{outbound.code}</p>}
             </>
@@ -192,7 +193,8 @@ export default async function TransportDetailsPage({ params }: { params: Promise
           {returnTrip ? (
             <>
               <p className="mt-1 text-sm font-medium">{returnTrip.route}</p>
-              {returnTrip.originAt && <p className="text-xs text-slate-500">{returnTrip.originAt}</p>}
+              {returnTrip.originAt && <p className="text-xs text-slate-500">Embarque {returnTrip.originAt}</p>}
+              {returnTrip.destinationAt && <p className="text-xs text-slate-500">Chegada {returnTrip.destinationAt}</p>}
               {returnTrip.checkInAt && <p className="text-xs text-slate-500">Check-in a partir de {returnTrip.checkInAt}</p>}
               {returnTrip.code && <p className="text-xs text-slate-400">{returnTrip.code}</p>}
             </>

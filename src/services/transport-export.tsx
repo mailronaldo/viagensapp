@@ -91,7 +91,8 @@ export async function buildTransportExportPdf(trip: Trip, bookingId: string): Pr
           legs.map((leg, i) => (
             <Text key={leg.id} style={styles.row}>
               {legLabelById.get(leg.id) ?? `Trecho ${i + 1}`}: {[leg.originLocation, leg.destinationLocation].filter(Boolean).join(" → ")}
-              {leg.originAt ? ` (${formatDateTime(leg.originAt)})` : ""}
+              {leg.originAt ? ` · embarque ${formatDateTime(leg.originAt)}` : ""}
+              {leg.destinationAt ? ` · chegada ${formatDateTime(leg.destinationAt)}` : ""}
               {leg.checkInAt ? ` · check-in a partir de ${formatDateTime(leg.checkInAt)}` : ""}
             </Text>
           ))
