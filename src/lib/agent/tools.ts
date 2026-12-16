@@ -653,6 +653,7 @@ async function execGetTicketsAndPasses(ctx: AgentContext, input: Record<string, 
     if (p.price) parts.push(`${p.price} ${p.currency ?? ctx.trip.baseCurrency}`);
     if (p.passNumber) parts.push(`nº ${p.passNumber}`);
     if (p.orderNumber) parts.push(`pedido ${p.orderNumber}`);
+    if (p.reservationCode) parts.push(`reserva ${p.reservationCode}`);
     if (p.activationDate) parts.push(`ativo desde ${formatDate(p.activationDate)}`);
     else if (p.firstUsedAt) parts.push(`1º uso ${formatDate(p.firstUsedAt)}`);
     parts.push(remaining);

@@ -1424,6 +1424,7 @@ export function PassFields({
     name: string;
     provider: string | null;
     orderNumber: string | null;
+    reservationCode: string | null;
     passTypeId: string;
     usageMode: string;
     validityDays: number | null;
@@ -1446,6 +1447,9 @@ export function PassFields({
       </Field>
       <Field label="Número do Pedido" className="sm:col-span-2">
         <input name="orderNumber" defaultValue={pass?.orderNumber ?? ""} className={inputCls} />
+      </Field>
+      <Field label="Código da Reserva" className="sm:col-span-2">
+        <input name="reservationCode" defaultValue={pass?.reservationCode ?? ""} className={inputCls} />
       </Field>
       <Field label="Tipo de Passe" className="sm:col-span-2">
         <select name="passTypeId" required defaultValue={pass?.passTypeId ?? ""} className={inputCls}>

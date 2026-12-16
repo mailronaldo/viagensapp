@@ -850,6 +850,7 @@ export const passes = pgTable(
     name: text("name").notNull(),
     provider: text("provider"),
     orderNumber: text("order_number"),
+    reservationCode: text("reservation_code"),
     validityDays: integer("validity_days"),
     maxUses: integer("max_uses"),
     price: numeric("price", { precision: 12, scale: 2 }),

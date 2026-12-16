@@ -105,6 +105,10 @@ export const getLodgingCategoryId = () => getCategoryIdByName("Hospedagem");
 export const getChipCategoryId = () => getCategoryIdByName("Telefonia");
 export const getInsuranceCategoryId = () => getCategoryIdByName("Seguro");
 
+/** Categoria de despesa do passe conforme o tipo (id fixo de seed — ver migração 0070). */
+export const getPassCategoryId = (passTypeId: string) =>
+  passTypeId === "TRANSPORT" ? getTransportCategoryId() : getTicketCategoryId();
+
 /** Monta um mapa id → nome, pra exibir o rótulo salvo sem repetir a busca. */
 export function toNameMap(rows: { id: string; name: string }[]) {
   return Object.fromEntries(rows.map((r) => [r.id, r.name]));

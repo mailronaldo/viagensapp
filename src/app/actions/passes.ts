@@ -7,7 +7,7 @@ import { requireTripAccess } from "@/lib/access";
 import { fail, parseDecimal, str } from "@/lib/form";
 import { isInTripGroup } from "@/services/trip-travelers";
 import { listClientCurrencyCodes } from "@/services/currencies";
-import { getTicketCategoryId } from "@/services/catalogs";
+import { getPassCategoryId } from "@/services/catalogs";
 import { deletePaymentsFor, recomputeStatus } from "@/services/payments";
 
 function travelerHubPath(tripId: string, travelerId: string | null) {
@@ -91,12 +91,13 @@ export async function addPassAction(tripId: string, travelerId: string, formData
     name,
     provider: str(formData, "provider"),
     orderNumber: str(formData, "orderNumber"),
+    reservationCode: str(formData, "reservationCode"),
     ...mode,
     price,
     currency: price ? (currency ?? "BRL") : null,
     // Sem status manual — vira "Pago" sozinho quando a soma dos pagamentos bater com o total.
     status: "A_PAGAR",
-    category: await getTicketCategoryId(),
+    category: await getPassCategoryId(mode.passTypeId),
     passNumber: str(formData, "passNumber"),
     details: str(formData, "details"),
     activationDate: str(formData, "activationDate"),
@@ -137,10 +138,11 @@ async function updatePass(tripId: string, ownerId: string, passId: string, formD
       name,
       provider: str(formData, "provider"),
       orderNumber: str(formData, "orderNumber"),
+      reservationCode: str(formData, "reservationCode"),
       ...mode,
       price,
       currency: price ? (currency ?? "BRL") : null,
-      category: await getTicketCategoryId(),
+      category: await getPassCategoryId(mode.passTypeId),
       passNumber: str(formData, "passNumber"),
       details: str(formData, "details"),
       activationDate: str(formData, "activationDate"),
