@@ -469,6 +469,10 @@ export const bookingSeats = pgTable(
     currency: text("currency"),
     status: valueStatus("status").notNull().default("ESTIMADO"),
     category: text("category").references(() => expenseCategories.id),
+    // Nem todo assento exige etiqueta na bagagem despachada (ex.: conexão
+    // apertada) — toggle manual, free-text pra detalhar o motivo/instrução.
+    requiresLuggageTag: boolean("requires_luggage_tag").notNull().default(false),
+    details: text("details"),
     createdAt: createdAt(),
   },
   (t) => [

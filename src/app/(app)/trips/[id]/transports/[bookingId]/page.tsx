@@ -354,9 +354,11 @@ export default async function EditBookingPage({
                             <p className="font-medium">
                               {s.seat}
                               {s.price ? <span className="font-normal text-slate-500"> · {formatMoney(s.price, s.currency ?? "BRL")}</span> : null}
+                              {s.requiresLuggageTag ? <span className="font-normal text-amber-700"> · 🏷️ etiqueta obrigatória</span> : null}
                             </p>
                             <p className="text-xs text-slate-500">
                               {legLabelById.get(s.bookingLegId) ?? "Trecho"} · {travelerPayerName.get(s.travelerId ?? "owner") ?? "Viajante removido"}
+                              {s.details ? ` · ${s.details}` : ""}
                             </p>
                           </div>
                           <span className="flex items-center gap-3">
@@ -386,6 +388,8 @@ export default async function EditBookingPage({
                                 seat: s.seat,
                                 price: s.price,
                                 currency: s.currency,
+                                requiresLuggageTag: s.requiresLuggageTag,
+                                details: s.details,
                               }}
                             />
                             <div className="sm:col-span-6">

@@ -28,6 +28,8 @@ async function parseSeatCost(ownerId: string, formData: FormData, back: string) 
     price,
     currency: price ? (currency ?? "BRL") : null,
     category: await getTransportCategoryId(),
+    requiresLuggageTag: formData.get("requiresLuggageTag") === "on",
+    details: str(formData, "details"),
   };
 }
 

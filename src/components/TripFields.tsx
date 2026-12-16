@@ -822,7 +822,15 @@ export function BookingSeatFields({
   travelers: { id: string | null; name: string }[];
   currencies: string[];
   /** Pré-preenche pra editar um assento já lançado — trecho/viajante ficam fixos. */
-  seat?: { legLabel: string; travelerName: string; seat: string; price: string | null; currency: string | null } | null;
+  seat?: {
+    legLabel: string;
+    travelerName: string;
+    seat: string;
+    price: string | null;
+    currency: string | null;
+    requiresLuggageTag: boolean;
+    details: string | null;
+  } | null;
 }) {
   return (
     <>
@@ -860,6 +868,13 @@ export function BookingSeatFields({
         <select name="currency" defaultValue={seat?.currency ?? trip.baseCurrency} className={inputCls}>
           <CurrencyOptions currencies={currencies} />
         </select>
+      </Field>
+      <label className="flex items-center gap-2 text-sm sm:col-span-6">
+        <input type="checkbox" name="requiresLuggageTag" defaultChecked={seat?.requiresLuggageTag ?? false} className="rounded" />
+        Obrigatório etiqueta identificadora na bagagem
+      </label>
+      <Field label="Detalhes" className="sm:col-span-6">
+        <textarea name="details" rows={2} defaultValue={seat?.details ?? ""} className={inputCls} />
       </Field>
     </>
   );
