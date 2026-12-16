@@ -7,7 +7,8 @@ import { requireTripAccess } from "@/lib/access";
 import { StopPropagationSpan } from "@/components/StopPropagationSpan";
 import { formatDateTime, formatMoney, nowWallClockIn } from "@/lib/format";
 import { getTripCities, listNeighborhoodsForCities } from "@/services/cities";
-import { listBookingTypes } from "@/services/catalogs";
+import { listBookingTypes, listPassTypes } from "@/services/catalogs";
+import { getBookingPassUsages, listAvailablePassesForBooking } from "@/services/passes";
 import { listClientCurrencyCodes } from "@/services/currencies";
 import { listTripTravelerOptions } from "@/services/trip-travelers";
 import { listBookingVouchers } from "@/services/transport-vouchers";
@@ -20,12 +21,18 @@ import { addVoucherAction, deleteVoucherAction, updateVoucherAction } from "@/ap
 import { addLegAction, deleteLegAction, updateLegAction } from "@/app/actions/booking-legs";
 import { addSeatAction, deleteSeatAction, updateSeatAction } from "@/app/actions/booking-seats";
 import { addBaggageAction, deleteBaggageAction, updateBaggageAction } from "@/app/actions/booking-baggages";
+import {
+  removeBookingPassUsageAction,
+  updatePassFromBookingAction,
+  useBookingPassAction,
+} from "@/app/actions/passes";
 import { addPaymentAction, updatePaymentAction } from "@/app/actions/payments";
 import {
   BookingBaggageFields,
   BookingFields,
   BookingSeatFields,
   LegFields,
+  PassFields,
   PaymentFields,
   PaymentList,
   TransportVoucherFields,
@@ -58,12 +65,15 @@ export default async function EditBookingPage({
     .limit(1);
   if (!booking) notFound();
 
-  const [cities, types, currencies, travelerOptions, [owner]] = await Promise.all([
+  const [cities, types, currencies, travelerOptions, [owner], passTypes, availablePasses, passUsages] = await Promise.all([
     getTripCities(trip.id),
     listBookingTypes(),
     listClientCurrencyCodes(trip.ownerId),
     listTripTravelerOptions(trip),
     db.select({ name: t.users.name }).from(t.users).where(eq(t.users.id, trip.ownerId)).limit(1),
+    listPassTypes(),
+    listAvailablePassesForBooking(trip.id, bookingId),
+    getBookingPassUsages(bookingId),
   ]);
   const neighborhoods = await listNeighborhoodsForCities(cities.map((c) => c.id));
   const legs = await listBookingLegs(bookingId);
@@ -525,6 +535,62 @@ export default async function EditBookingPage({
                 </EmptyState>
               )}
             </>
+          )}
+        </AddPanel>
+      </div>
+
+      <div className="mt-6">
+        <AddPanel title={`Passe${passUsages.length > 0 ? ` (${passUsages.length})` : ""}`} defaultOpen={false}>
+          {passUsages.length > 0 && (
+            <ul className="mb-4 space-y-2">
+              {passUsages.map((u) => (
+                <li key={u.usage.id} className="rounded-lg border border-slate-200">
+                  <details className="group">
+                    <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2 p-3 text-sm">
+                      <div className="min-w-0">
+                        <p className="font-medium">{u.pass.name}</p>
+                        <p className="text-xs text-slate-500">
+                          {u.travelerName ?? "Dono da viagem"} · uso {u.usedCount} de {u.pass.maxUses ?? "∞"}
+                        </p>
+                      </div>
+                      <span className="flex shrink-0 items-center gap-1">
+                        <Pencil className="size-4 text-slate-400" aria-hidden />
+                        <ConfirmDeleteButton
+                          label="Remover uso"
+                          confirmTitle="Remover este uso do passe?"
+                          confirmDescription="O passe volta a ter essa vaga disponível."
+                          deleteAction={removeBookingPassUsageAction.bind(null, trip.id, booking.id, u.usage.id)}
+                          size="sm"
+                        />
+                      </span>
+                    </summary>
+                    <div className="border-t border-slate-100 p-3">
+                      <form action={updatePassFromBookingAction.bind(null, trip.id, booking.id, u.pass.id)} className="grid gap-3 sm:grid-cols-6">
+                        <PassFields trip={trip} currencies={currencies} passTypes={passTypes} pass={u.pass} />
+                        <div className="sm:col-span-6">
+                          <button className={btnPrimary}>Salvar passe</button>
+                        </div>
+                      </form>
+                    </div>
+                  </details>
+                </li>
+              ))}
+            </ul>
+          )}
+          {availablePasses.length === 0 ? (
+            <EmptyState>Nenhum passe de transporte disponível. Cadastre um na página do viajante.</EmptyState>
+          ) : (
+            <form action={useBookingPassAction.bind(null, trip.id, booking.id)} className="flex flex-wrap items-end gap-3">
+              <select name="passId" required className="min-w-0 flex-1 rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-ring/15">
+                <option value="">Selecione…</option>
+                {availablePasses.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name} — {p.travelerName ?? "dono da viagem"} ({p.usedCount}/{p.maxUses ?? "∞"})
+                  </option>
+                ))}
+              </select>
+              <button className={btnPrimary}>Usar passe neste transporte</button>
+            </form>
           )}
         </AddPanel>
       </div>

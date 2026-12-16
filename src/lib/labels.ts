@@ -81,6 +81,11 @@ export const TRIP_TYPE_LABEL = {
   MULTI_LEG: "Múltiplos trechos",
 } as const;
 
+export const PASS_USAGE_MODE_LABEL = {
+  VALIDITY_DAYS: "Validade por dias",
+  USAGE_LIMIT: "Limite por número de uso",
+} as const;
+
 export const TIMEZONES = [
   "America/Sao_Paulo",
   "America/Argentina/Buenos_Aires",

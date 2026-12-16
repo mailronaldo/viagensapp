@@ -34,6 +34,9 @@ export const voucherCheckInStatus = pgEnum("voucher_check_in_status", ["AGUARDAN
 // Os 3 avisos automáticos de um transporte: abertura do check-in, 24h e 12h
 // antes do embarque — ver `transportNotificationsSent`.
 export const transportNotificationType = pgEnum("transport_notification_type", ["CHECKIN_OPEN", "H24", "H12"]);
+// Como o limite de um passe é controlado: por data de validade (a partir do
+// 1º uso) ou por número de usos — decide qual dos dois campos vale.
+export const passUsageMode = pgEnum("pass_usage_mode", ["VALIDITY_DAYS", "USAGE_LIMIT"]);
 // Encomendas (tabela `errands`) têm três dimensões de status independentes,
 // diferente do resto do app (que usa `valueStatus` combinando valor+pagamento
 // num só campo): quanto o valor é conhecido, se já foi pago, e em que ponto
@@ -247,6 +250,14 @@ export const bookingTypes = pgTable("booking_types", {
 });
 
 export const lodgingTypes = pgTable("lodging_types", {
+  id: id(),
+  name: text("name").notNull().unique(),
+  createdAt: createdAt(),
+});
+
+// Classificação do passe (ex.: "Atração", "Transporte") — decide em que tela
+// ele pode ser vinculado (card de atividade ou de transporte).
+export const passTypes = pgTable("pass_types", {
   id: id(),
   name: text("name").notNull().unique(),
   createdAt: createdAt(),
@@ -830,6 +841,12 @@ export const passes = pgTable(
       .notNull()
       .references(() => trips.id, { onDelete: "cascade" }),
     travelerId: text("traveler_id").references(() => travelers.id, { onDelete: "cascade" }),
+    passTypeId: text("pass_type_id")
+      .notNull()
+      .references(() => passTypes.id),
+    // Decide qual dos dois campos abaixo vale: VALIDITY_DAYS usa validityDays,
+    // USAGE_LIMIT usa maxUses — o outro fica null (ver app/actions/passes.ts).
+    usageMode: passUsageMode("usage_mode").notNull(),
     name: text("name").notNull(),
     provider: text("provider"),
     validityDays: integer("validity_days"),
@@ -860,6 +877,22 @@ export const activityPassUsages = pgTable(
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex("activity_pass_usages_unique").on(t.itemId, t.passId)],
+);
+
+/** Um uso do passe num transporte (o transporte inteiro, não por trecho) — soma pro limite `passes.maxUses`. */
+export const transportPassUsages = pgTable(
+  "transport_pass_usages",
+  {
+    id: id(),
+    bookingId: text("booking_id")
+      .notNull()
+      .references(() => bookings.id, { onDelete: "cascade" }),
+    passId: text("pass_id")
+      .notNull()
+      .references(() => passes.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("transport_pass_usages_unique").on(t.bookingId, t.passId)],
 );
 
 // ---------- Seguro viagem ----------
@@ -1188,6 +1221,7 @@ export type ExpenseCategoryRow = typeof expenseCategories.$inferSelect;
 export type ActivityTypeRow = typeof activityTypes.$inferSelect;
 export type BookingTypeRow = typeof bookingTypes.$inferSelect;
 export type LodgingTypeRow = typeof lodgingTypes.$inferSelect;
+export type PassTypeRow = typeof passTypes.$inferSelect;
 export type ReservationMethodRow = typeof reservationMethods.$inferSelect;
 export type CurrencyRow = typeof currencies.$inferSelect;
 export type CurrencyRateRow = typeof currencyRates.$inferSelect;

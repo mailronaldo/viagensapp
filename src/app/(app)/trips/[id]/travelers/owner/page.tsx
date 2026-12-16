@@ -6,6 +6,7 @@ import { requireTripAccess } from "@/lib/access";
 import { formatDate, formatMoney } from "@/lib/format";
 import { listTravelerPasses } from "@/services/passes";
 import { listTravelerTickets } from "@/services/tickets";
+import { listPassTypes } from "@/services/catalogs";
 import { listClientCurrencyCodes } from "@/services/currencies";
 import { listTripTravelerOptions } from "@/services/trip-travelers";
 import { listPayments } from "@/services/payments";
@@ -34,7 +35,7 @@ export default async function OwnerTravelerHubPage({
   const { trip, canWrite } = await requireTripAccess(id);
   if (!trip.ownerIsTraveler) redirect(`/trips/${trip.id}/travelers`);
 
-  const [[owner], chip, tickets, passes, currencies, insurance, travelerOptions] = await Promise.all([
+  const [[owner], chip, tickets, passes, currencies, insurance, travelerOptions, passTypes] = await Promise.all([
     db.select({ name: t.users.name, email: t.users.email }).from(t.users).where(eq(t.users.id, trip.ownerId)).limit(1),
     db.select().from(t.chips).where(and(eq(t.chips.tripId, trip.id), isNull(t.chips.travelerId))).limit(1).then(([c]) => c),
     listTravelerTickets(trip.id, null),
@@ -42,6 +43,7 @@ export default async function OwnerTravelerHubPage({
     listClientCurrencyCodes(trip.ownerId),
     getTravelerInsurance(trip.id, null),
     listTripTravelerOptions(trip),
+    listPassTypes(),
   ]);
   const travelerPayerName = new Map(travelerOptions.map((tr) => [tr.id ?? "owner", tr.name]));
   const [insurancePayments, chipPayments, passPaymentsEntries] = await Promise.all([
@@ -234,7 +236,7 @@ export default async function OwnerTravelerHubPage({
                             </div>
                           )}
                           <form action={updatePassAction.bind(null, trip.id, "owner", p.id)} className="grid gap-3 sm:grid-cols-6">
-                            <PassFields trip={trip} currencies={currencies} pass={p} />
+                            <PassFields trip={trip} currencies={currencies} passTypes={passTypes} pass={p} />
                             <div className="sm:col-span-6">
                               <button className={btnPrimary}>Salvar passe</button>
                             </div>
@@ -269,7 +271,7 @@ export default async function OwnerTravelerHubPage({
             )}
             {canWrite && (
               <form action={addPassAction.bind(null, trip.id, "owner")} className="grid gap-3 sm:grid-cols-6">
-                <PassFields trip={trip} currencies={currencies} />
+                <PassFields trip={trip} currencies={currencies} passTypes={passTypes} />
                 <div className="sm:col-span-6">
                   <button className={btnPrimary}>Cadastrar passe</button>
                 </div>

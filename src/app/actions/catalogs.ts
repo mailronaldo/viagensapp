@@ -162,6 +162,29 @@ export async function deleteLodgingTypeAction(id: string) {
   redirect(back);
 }
 
+export async function addPassTypeAction(formData: FormData) {
+  await requireMaster();
+  const back = "/agency/system/pass-types";
+  const name = str(formData, "name");
+  if (!name) fail(back, "Informe o nome do tipo de passe.");
+  await db.insert(t.passTypes).values({ name });
+  redirect(back);
+}
+
+export async function deletePassTypeAction(id: string) {
+  await requireMaster();
+  const back = "/agency/system/pass-types";
+  const [{ count }] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(t.passes)
+    .where(eq(t.passes.passTypeId, id));
+  if (count > 0) {
+    fail(back, `Esse tipo está em uso em ${count === 1 ? "1 passe" : `${count} passes`}. Não dá pra excluir.`);
+  }
+  await db.delete(t.passTypes).where(eq(t.passTypes.id, id));
+  redirect(back);
+}
+
 export async function addLodgingTypeSubcategoryAction(lodgingTypeId: string, formData: FormData) {
   await requireMaster();
   const back = "/agency/system/lodging-types";

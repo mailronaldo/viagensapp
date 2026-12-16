@@ -8,6 +8,7 @@ import {
   ERRAND_PAYMENT_STATUS_LABEL,
   ERRAND_PURCHASE_STATUS_LABEL,
   ERRAND_VALUE_STATUS_LABEL,
+  PASS_USAGE_MODE_LABEL,
   PAYMENT_FORM_LABEL,
   PAYMENT_METHOD_LABEL,
   VOUCHER_CHECK_IN_STATUS_LABEL,
@@ -1413,13 +1414,17 @@ export function ErrandEntryFields({
 export function PassFields({
   trip,
   currencies,
+  passTypes,
   pass,
 }: {
   trip: { baseCurrency: string };
   currencies: string[];
+  passTypes: { id: string; name: string }[];
   pass?: {
     name: string;
     provider: string | null;
+    passTypeId: string;
+    usageMode: string;
     validityDays: number | null;
     maxUses: number | null;
     passNumber: string | null;
@@ -1437,10 +1442,25 @@ export function PassFields({
       <Field label="Fornecedor" className="sm:col-span-2">
         <input name="provider" defaultValue={pass?.provider ?? ""} className={inputCls} />
       </Field>
+      <Field label="Tipo de Passe" className="sm:col-span-2">
+        <select name="passTypeId" required defaultValue={pass?.passTypeId ?? ""} className={inputCls}>
+          <option value="" disabled>
+            Selecione…
+          </option>
+          {passTypes.map((pt) => (
+            <option key={pt.id} value={pt.id}>
+              {pt.name}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <Field label="Gestão do Passe" className="sm:col-span-2">
+        <EnumSelect name="usageMode" options={PASS_USAGE_MODE_LABEL} defaultValue={pass?.usageMode ?? "VALIDITY_DAYS"} />
+      </Field>
       <Field label="Validade em dias" hint="A partir do primeiro uso." className="sm:col-span-2">
         <input name="validityDays" inputMode="numeric" defaultValue={pass?.validityDays ?? ""} className={inputCls} />
       </Field>
-      <Field label="Número de atrações" hint="Máximo de entradas permitidas." className="sm:col-span-2">
+      <Field label="Limite de Uso" hint="Máximo de usos permitidos." className="sm:col-span-2">
         <input name="maxUses" inputMode="numeric" defaultValue={pass?.maxUses ?? ""} className={inputCls} />
       </Field>
       <Field label="Número do passe" className="sm:col-span-2">

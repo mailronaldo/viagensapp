@@ -53,6 +53,10 @@ export async function listLodgingTypes() {
   return db.select().from(t.lodgingTypes).orderBy(asc(t.lodgingTypes.name));
 }
 
+export async function listPassTypes() {
+  return db.select().from(t.passTypes).orderBy(asc(t.passTypes.name));
+}
+
 /** Subcategorias de um tipo de hospedagem (ex.: Hotel → Standard, Suíte…), usadas no tipo do voucher. */
 export async function listLodgingTypeSubcategories(lodgingTypeId: string) {
   return db

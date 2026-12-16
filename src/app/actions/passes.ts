@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { db, t } from "@/db";
 import { requireTripAccess } from "@/lib/access";
 import { fail, parseDecimal, str } from "@/lib/form";
@@ -16,6 +16,44 @@ function travelerHubPath(tripId: string, travelerId: string | null) {
 
 function itemEditPath(tripId: string, itemId: string) {
   return `/trips/${tripId}/itinerary/items/${itemId}`;
+}
+
+function bookingEditPath(tripId: string, bookingId: string) {
+  return `/trips/${tripId}/transports/${bookingId}`;
+}
+
+/**
+ * `passTypeId`/`usageMode` em comum entre adicionar e editar passe. O campo
+ * que não é o modo ativo (`validityDays` em USAGE_LIMIT, `maxUses` em
+ * VALIDITY_DAYS) é gravado como null, mesmo que o formulário tenha mandado
+ * algo — mantém o dado sempre coerente com o modo escolhido.
+ */
+async function parsePassModeValues(formData: FormData, back: string) {
+  const passTypeId = str(formData, "passTypeId");
+  if (!passTypeId) fail(back, "Selecione o tipo do passe.");
+  const [passType] = await db.select({ id: t.passTypes.id }).from(t.passTypes).where(eq(t.passTypes.id, passTypeId!)).limit(1);
+  if (!passType) fail(back, "Tipo de passe inválido.");
+
+  const usageMode = str(formData, "usageMode");
+  if (usageMode !== "VALIDITY_DAYS" && usageMode !== "USAGE_LIMIT") fail(back, "Selecione a gestão do passe.");
+
+  const validityRaw = str(formData, "validityDays");
+  const validityDaysRaw = validityRaw ? Number(validityRaw) : null;
+  if (validityRaw && (!Number.isInteger(validityDaysRaw) || (validityDaysRaw ?? 0) <= 0)) {
+    fail(back, "Validade em dias inválida.");
+  }
+  const maxUsesRaw = str(formData, "maxUses");
+  const maxUsesParsed = maxUsesRaw ? Number(maxUsesRaw) : null;
+  if (maxUsesRaw && (!Number.isInteger(maxUsesParsed) || (maxUsesParsed ?? 0) <= 0)) {
+    fail(back, "Limite de uso inválido.");
+  }
+
+  return {
+    passTypeId: passTypeId!,
+    usageMode: usageMode as "VALIDITY_DAYS" | "USAGE_LIMIT",
+    validityDays: usageMode === "VALIDITY_DAYS" ? validityDaysRaw : null,
+    maxUses: usageMode === "USAGE_LIMIT" ? maxUsesParsed : null,
+  };
 }
 
 async function ownItem(tripId: string, itemId: string) {
@@ -45,24 +83,14 @@ export async function addPassAction(tripId: string, travelerId: string, formData
   const price = parseDecimal(priceRaw, { positive: true });
   if (priceRaw && price === null) fail(back, "Valor do passe inválido.");
 
-  const validityRaw = str(formData, "validityDays");
-  const validityDays = validityRaw ? Number(validityRaw) : null;
-  if (validityRaw && (!Number.isInteger(validityDays) || (validityDays ?? 0) <= 0)) {
-    fail(back, "Validade em dias inválida.");
-  }
-  const maxUsesRaw = str(formData, "maxUses");
-  const maxUses = maxUsesRaw ? Number(maxUsesRaw) : null;
-  if (maxUsesRaw && (!Number.isInteger(maxUses) || (maxUses ?? 0) <= 0)) {
-    fail(back, "Número de atrações inválido.");
-  }
+  const mode = await parsePassModeValues(formData, back);
 
   await db.insert(t.passes).values({
     tripId,
     travelerId: realTravelerId,
     name,
     provider: str(formData, "provider"),
-    validityDays,
-    maxUses,
+    ...mode,
     price,
     currency: price ? (currency ?? "BRL") : null,
     // Sem status manual — vira "Pago" sozinho quando a soma dos pagamentos bater com o total.
@@ -90,22 +118,15 @@ async function updatePass(tripId: string, ownerId: string, passId: string, formD
   const price = parseDecimal(priceRaw, { positive: true });
   if (priceRaw && price === null) fail(back, "Valor do passe inválido.");
 
-  const validityRaw = str(formData, "validityDays");
-  const validityDays = validityRaw ? Number(validityRaw) : null;
-  if (validityRaw && (!Number.isInteger(validityDays) || (validityDays ?? 0) <= 0)) {
-    fail(back, "Validade em dias inválida.");
-  }
-  const maxUsesRaw = str(formData, "maxUses");
-  const maxUses = maxUsesRaw ? Number(maxUsesRaw) : null;
-  if (maxUsesRaw && (!Number.isInteger(maxUses) || (maxUses ?? 0) <= 0)) {
-    fail(back, "Número de atrações inválido.");
-  }
-  if (maxUses !== null) {
-    const usages = await db
-      .select({ id: t.activityPassUsages.id })
-      .from(t.activityPassUsages)
-      .where(eq(t.activityPassUsages.passId, passId));
-    if (usages.length > maxUses) fail(back, "Esse passe já tem mais usos lançados do que o novo limite.");
+  const mode = await parsePassModeValues(formData, back);
+  if (mode.maxUses !== null) {
+    const [activityUsages, transportUsages] = await Promise.all([
+      db.select({ id: t.activityPassUsages.id }).from(t.activityPassUsages).where(eq(t.activityPassUsages.passId, passId)),
+      db.select({ id: t.transportPassUsages.id }).from(t.transportPassUsages).where(eq(t.transportPassUsages.passId, passId)),
+    ]);
+    if (activityUsages.length + transportUsages.length > mode.maxUses) {
+      fail(back, "Esse passe já tem mais usos lançados do que o novo limite.");
+    }
   }
 
   await db
@@ -113,8 +134,7 @@ async function updatePass(tripId: string, ownerId: string, passId: string, formD
     .set({
       name,
       provider: str(formData, "provider"),
-      validityDays,
-      maxUses,
+      ...mode,
       price,
       currency: price ? (currency ?? "BRL") : null,
       category: await getTicketCategoryId(),
@@ -142,16 +162,23 @@ export async function updatePassFromItemAction(tripId: string, itemId: string, p
   redirect(back);
 }
 
+/** Total de usos do passe, somando atividades + transportes. */
+async function countPassUsages(passId: string) {
+  const [activityUsages, transportUsages] = await Promise.all([
+    db.select({ id: t.activityPassUsages.id }).from(t.activityPassUsages).where(eq(t.activityPassUsages.passId, passId)),
+    db.select({ id: t.transportPassUsages.id }).from(t.transportPassUsages).where(eq(t.transportPassUsages.passId, passId)),
+  ]);
+  return activityUsages.length + transportUsages.length;
+}
+
 export async function deletePassAction(tripId: string, travelerId: string, passId: string) {
   await requireTripAccess(tripId, { write: true });
   const realTravelerId = travelerId === "owner" ? null : travelerId;
   const back = travelerHubPath(tripId, realTravelerId);
 
-  const usages = await db
-    .select({ id: t.activityPassUsages.id })
-    .from(t.activityPassUsages)
-    .where(eq(t.activityPassUsages.passId, passId));
-  if (usages.length > 0) fail(back, "Esse passe já tem usos lançados em atividades — remova os usos antes de excluir.");
+  if ((await countPassUsages(passId)) > 0) {
+    fail(back, "Esse passe já tem usos lançados em atividades ou transportes — remova os usos antes de excluir.");
+  }
 
   await db.delete(t.passes).where(and(eq(t.passes.id, passId), eq(t.passes.tripId, tripId)));
   await deletePaymentsFor("PASS", passId);
@@ -174,11 +201,7 @@ export async function useItemPassAction(tripId: string, itemId: string, formData
     .limit(1);
   if (!pass) fail(back, "Passe não encontrado nesta viagem.");
 
-  const usages = await db
-    .select({ id: t.activityPassUsages.id })
-    .from(t.activityPassUsages)
-    .where(eq(t.activityPassUsages.passId, passId));
-  if (pass.maxUses !== null && usages.length >= pass.maxUses) {
+  if (pass.usageMode === "USAGE_LIMIT" && pass.maxUses !== null && (await countPassUsages(passId)) >= pass.maxUses) {
     fail(back, "Esse passe já atingiu o limite de usos.");
   }
 
@@ -195,4 +218,65 @@ export async function removeItemPassUsageAction(tripId: string, itemId: string, 
     .delete(t.activityPassUsages)
     .where(and(eq(t.activityPassUsages.id, usageId), eq(t.activityPassUsages.itemId, itemId)));
   redirect(itemEditPath(tripId, itemId));
+}
+
+async function ownBooking(tripId: string, bookingId: string) {
+  const [row] = await db
+    .select({ id: t.bookings.id })
+    .from(t.bookings)
+    .where(and(eq(t.bookings.id, bookingId), eq(t.bookings.tripId, tripId)))
+    .limit(1);
+  return !!row;
+}
+
+/** Data do primeiro trecho (truncada), pra gravar `firstUsedAt` — cai pro dia de hoje se nenhum trecho tiver data. */
+async function firstLegDate(bookingId: string) {
+  const [leg] = await db
+    .select({ originAt: t.bookingLegs.originAt })
+    .from(t.bookingLegs)
+    .where(eq(t.bookingLegs.bookingId, bookingId))
+    .orderBy(asc(t.bookingLegs.legOrder))
+    .limit(1);
+  return leg?.originAt ? leg.originAt.slice(0, 10) : new Date().toISOString().slice(0, 10);
+}
+
+export async function updatePassFromBookingAction(tripId: string, bookingId: string, passId: string, formData: FormData) {
+  const { trip } = await requireTripAccess(tripId, { write: true });
+  const back = bookingEditPath(tripId, bookingId);
+  await updatePass(tripId, trip.ownerId, passId, formData, back);
+  redirect(back);
+}
+
+export async function useBookingPassAction(tripId: string, bookingId: string, formData: FormData) {
+  await requireTripAccess(tripId, { write: true });
+  const back = bookingEditPath(tripId, bookingId);
+  if (!(await ownBooking(tripId, bookingId))) redirect(`/trips/${tripId}/transports`);
+
+  const passId = str(formData, "passId");
+  if (!passId) fail(back, "Selecione um passe.");
+
+  const [pass] = await db
+    .select()
+    .from(t.passes)
+    .where(and(eq(t.passes.id, passId), eq(t.passes.tripId, tripId)))
+    .limit(1);
+  if (!pass) fail(back, "Passe não encontrado nesta viagem.");
+
+  if (pass.usageMode === "USAGE_LIMIT" && pass.maxUses !== null && (await countPassUsages(passId)) >= pass.maxUses) {
+    fail(back, "Esse passe já atingiu o limite de usos.");
+  }
+
+  await db.insert(t.transportPassUsages).values({ bookingId, passId }).onConflictDoNothing();
+  if (!pass.firstUsedAt) {
+    await db.update(t.passes).set({ firstUsedAt: await firstLegDate(bookingId) }).where(eq(t.passes.id, passId));
+  }
+  redirect(back);
+}
+
+export async function removeBookingPassUsageAction(tripId: string, bookingId: string, usageId: string) {
+  await requireTripAccess(tripId, { write: true });
+  await db
+    .delete(t.transportPassUsages)
+    .where(and(eq(t.transportPassUsages.id, usageId), eq(t.transportPassUsages.bookingId, bookingId)));
+  redirect(bookingEditPath(tripId, bookingId));
 }

@@ -9,7 +9,7 @@ import { listPayments } from "@/services/payments";
 import { addPaymentAction, updatePaymentAction } from "@/app/actions/payments";
 import { getTripCities, listNeighborhoodsForCities } from "@/services/cities";
 import { listItemTips, searchTipsForCity } from "@/services/tips";
-import { listActivityTypes, listExpenseCategories, listTipCategories } from "@/services/catalogs";
+import { listActivityTypes, listExpenseCategories, listPassTypes, listTipCategories } from "@/services/catalogs";
 import { getActivityTickets } from "@/services/tickets";
 import { listItemExpenses } from "@/services/item-expenses";
 import { getItemPassUsages, listAvailablePassesForItem } from "@/services/passes";
@@ -49,7 +49,7 @@ export default async function EditItemPage({
     .limit(1);
   if (!item) notFound();
 
-  const [cities, activityTypes, categories, tipCategories, resDoc, itemTips, travelerOptions, [owner], currencies] = await Promise.all([
+  const [cities, activityTypes, categories, tipCategories, resDoc, itemTips, travelerOptions, [owner], currencies, passTypes] = await Promise.all([
     getTripCities(trip.id),
     listActivityTypes(),
     listExpenseCategories(),
@@ -61,6 +61,7 @@ export default async function EditItemPage({
     listTripTravelerOptions(trip),
     db.select({ name: t.users.name }).from(t.users).where(eq(t.users.id, trip.ownerId)).limit(1),
     listClientCurrencyCodes(trip.ownerId),
+    listPassTypes(),
   ]);
   const neighborhoods = await listNeighborhoodsForCities(cities.map((c) => c.id));
   const existingTips = item.cityId ? await searchTipsForCity(trip.ownerId, item.cityId) : [];
@@ -373,7 +374,7 @@ export default async function EditItemPage({
                         </summary>
                         <div className="border-t border-slate-100 p-3">
                           <form action={updatePassFromItemAction.bind(null, trip.id, itemId, u.pass.id)} className="grid gap-3 sm:grid-cols-6">
-                            <PassFields trip={trip} currencies={currencies} pass={u.pass} />
+                            <PassFields trip={trip} currencies={currencies} passTypes={passTypes} pass={u.pass} />
                             <div className="sm:col-span-6">
                               <button className={btnPrimary}>Salvar passe</button>
                             </div>
