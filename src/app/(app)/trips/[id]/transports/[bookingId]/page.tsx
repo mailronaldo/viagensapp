@@ -354,7 +354,6 @@ export default async function EditBookingPage({
                             <p className="font-medium">
                               {s.seat}
                               {s.price ? <span className="font-normal text-slate-500"> · {formatMoney(s.price, s.currency ?? "BRL")}</span> : null}
-                              {s.requiresLuggageTag ? <span className="font-normal text-amber-700"> · 🏷️ etiqueta obrigatória</span> : null}
                             </p>
                             <p className="text-xs text-slate-500">
                               {legLabelById.get(s.bookingLegId) ?? "Trecho"} · {travelerPayerName.get(s.travelerId ?? "owner") ?? "Viajante removido"}
@@ -388,7 +387,6 @@ export default async function EditBookingPage({
                                 seat: s.seat,
                                 price: s.price,
                                 currency: s.currency,
-                                requiresLuggageTag: s.requiresLuggageTag,
                                 details: s.details,
                               }}
                             />
@@ -458,7 +456,10 @@ export default async function EditBookingPage({
                       <details className="group">
                         <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2 p-3 text-sm">
                           <div className="min-w-0">
-                            <p className="font-medium">{travelerPayerName.get(bg.travelerId ?? "owner") ?? "Viajante removido"}</p>
+                            <p className="font-medium">
+                              {travelerPayerName.get(bg.travelerId ?? "owner") ?? "Viajante removido"}
+                              {bg.requiresLuggageTag ? <span className="font-normal text-amber-700"> · 🏷️ etiqueta obrigatória</span> : null}
+                            </p>
                             <p className="text-xs text-slate-500">
                               {legLabelById.get(bg.bookingLegId) ?? "Trecho"} ·{" "}
                               {[
@@ -469,6 +470,7 @@ export default async function EditBookingPage({
                               ]
                                 .filter(Boolean)
                                 .join(" · ") || "Sem bagagem incluída"}
+                              {bg.details ? ` · ${bg.details}` : ""}
                             </p>
                           </div>
                           <span className="flex shrink-0 items-center gap-1">
@@ -494,6 +496,8 @@ export default async function EditBookingPage({
                                 smallSuitcaseIncluded: bg.smallSuitcaseIncluded,
                                 checkedSuitcaseCount: bg.checkedSuitcaseCount,
                                 checkedSuitcase32Count: bg.checkedSuitcase32Count,
+                                requiresLuggageTag: bg.requiresLuggageTag,
+                                details: bg.details,
                               }}
                             />
                             <div className="sm:col-span-6">

@@ -48,14 +48,11 @@ export async function buildTransportExportPdf(trip: Trip, bookingId: string): Pr
   const usedTravelerIds = new Set(vouchers.filter((v) => !v.isGroup).map((v) => v.travelerId));
   const voucherEligibleTravelers = groupVoucher ? travelerOptions : travelerOptions.filter((tr) => usedTravelerIds.has(tr.id));
   const legLabelById = new Map(legs.map((leg, i) => [leg.id, legOptionLabel(leg, i)]));
-  const seatsByTraveler = new Map<
-    string | null,
-    { legId: string; seat: string; price: string | null; currency: string | null; requiresLuggageTag: boolean; details: string | null }[]
-  >();
+  const seatsByTraveler = new Map<string | null, { legId: string; seat: string; price: string | null; currency: string | null; details: string | null }[]>();
   for (const s of seats)
     seatsByTraveler.set(s.travelerId, [
       ...(seatsByTraveler.get(s.travelerId) ?? []),
-      { legId: s.bookingLegId, seat: s.seat, price: s.price, currency: s.currency, requiresLuggageTag: s.requiresLuggageTag, details: s.details },
+      { legId: s.bookingLegId, seat: s.seat, price: s.price, currency: s.currency, details: s.details },
     ]);
   const baggagesByTraveler = new Map<string | null, (typeof baggages)[number][]>();
   for (const bg of baggages) baggagesByTraveler.set(bg.travelerId, [...(baggagesByTraveler.get(bg.travelerId) ?? []), bg]);
@@ -118,11 +115,7 @@ export async function buildTransportExportPdf(trip: Trip, bookingId: string): Pr
                 {mySeats.length > 0
                   ? mySeats
                       .map((s) => {
-                        const parts = [
-                          s.price ? formatMoney(s.price, s.currency ?? "BRL") : null,
-                          s.requiresLuggageTag ? "etiqueta obrigatória na bagagem" : null,
-                          s.details,
-                        ].filter(Boolean);
+                        const parts = [s.price ? formatMoney(s.price, s.currency ?? "BRL") : null, s.details].filter(Boolean);
                         return `${legLabelById.get(s.legId) ?? "Trecho"}: ${s.seat}${parts.length > 0 ? ` (${parts.join(", ")})` : ""}`;
                       })
                       .join(" · ")
@@ -138,6 +131,8 @@ export async function buildTransportExportPdf(trip: Trip, bookingId: string): Pr
                           bg.smallSuitcaseIncluded ? "mala pequena" : null,
                           bg.checkedSuitcaseCount > 0 ? `${bg.checkedSuitcaseCount}x 23kg` : null,
                           bg.checkedSuitcase32Count > 0 ? `${bg.checkedSuitcase32Count}x 32kg` : null,
+                          bg.requiresLuggageTag ? "etiqueta obrigatória" : null,
+                          bg.details,
                         ]
                           .filter(Boolean)
                           .join(" "),

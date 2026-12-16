@@ -484,6 +484,13 @@
       "when": 1797380215518,
       "tag": "0068_premium_bulldozer",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1797382586217,
+      "tag": "0069_glorious_grandmaster",
+      "breakpoints": true
     }
   ]
 }

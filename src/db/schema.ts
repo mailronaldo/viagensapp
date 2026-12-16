@@ -469,9 +469,7 @@ export const bookingSeats = pgTable(
     currency: text("currency"),
     status: valueStatus("status").notNull().default("ESTIMADO"),
     category: text("category").references(() => expenseCategories.id),
-    // Nem todo assento exige etiqueta na bagagem despachada (ex.: conexão
-    // apertada) — toggle manual, free-text pra detalhar o motivo/instrução.
-    requiresLuggageTag: boolean("requires_luggage_tag").notNull().default(false),
+    // Free-text pra qualquer observação do assento (ex.: motivo da troca).
     details: text("details"),
     createdAt: createdAt(),
   },
@@ -497,6 +495,10 @@ export const bookingBaggages = pgTable(
     smallSuitcaseIncluded: boolean("small_suitcase_included").notNull().default(false),
     checkedSuitcaseCount: integer("checked_suitcase_count").notNull().default(0),
     checkedSuitcase32Count: integer("checked_suitcase_32_count").notNull().default(0),
+    // Nem toda bagagem despachada exige etiqueta identificadora (ex.: conexão
+    // apertada) — toggle manual, free-text pra detalhar o motivo/instrução.
+    requiresLuggageTag: boolean("requires_luggage_tag").notNull().default(false),
+    details: text("details"),
     createdAt: createdAt(),
   },
   (t) => [

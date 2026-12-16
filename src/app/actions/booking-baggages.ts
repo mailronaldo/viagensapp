@@ -33,7 +33,9 @@ function parseBaggageValues(formData: FormData, back: string) {
   const smallSuitcaseIncluded = str(formData, "smallSuitcaseIncluded") === "true";
   const checkedSuitcaseCount = parseSuitcaseCount(formData, "checkedSuitcaseCount", back, "mala despachada (23kg)");
   const checkedSuitcase32Count = parseSuitcaseCount(formData, "checkedSuitcase32Count", back, "mala despachada (32kg)");
-  return { bagIncluded, smallSuitcaseIncluded, checkedSuitcaseCount, checkedSuitcase32Count };
+  const requiresLuggageTag = formData.get("requiresLuggageTag") === "on";
+  const details = str(formData, "details");
+  return { bagIncluded, smallSuitcaseIncluded, checkedSuitcaseCount, checkedSuitcase32Count, requiresLuggageTag, details };
 }
 
 /**

@@ -828,7 +828,6 @@ export function BookingSeatFields({
     seat: string;
     price: string | null;
     currency: string | null;
-    requiresLuggageTag: boolean;
     details: string | null;
   } | null;
 }) {
@@ -869,10 +868,6 @@ export function BookingSeatFields({
           <CurrencyOptions currencies={currencies} />
         </select>
       </Field>
-      <label className="flex items-center gap-2 text-sm sm:col-span-6">
-        <input type="checkbox" name="requiresLuggageTag" defaultChecked={seat?.requiresLuggageTag ?? false} className="rounded" />
-        Obrigatório etiqueta identificadora na bagagem
-      </label>
       <Field label="Detalhes" className="sm:col-span-6">
         <textarea name="details" rows={2} defaultValue={seat?.details ?? ""} className={inputCls} />
       </Field>
@@ -910,6 +905,8 @@ export function BookingBaggageFields({
     smallSuitcaseIncluded: boolean;
     checkedSuitcaseCount: number;
     checkedSuitcase32Count: number;
+    requiresLuggageTag: boolean;
+    details: string | null;
   } | null;
 }) {
   return (
@@ -955,6 +952,13 @@ export function BookingBaggageFields({
       </Field>
       <Field label="Mala despachada (32kg)" className="sm:col-span-2">
         <CheckedSuitcaseSelect name="checkedSuitcase32Count" defaultValue={baggage?.checkedSuitcase32Count ?? 0} />
+      </Field>
+      <label className="flex items-center gap-2 text-sm sm:col-span-6">
+        <input type="checkbox" name="requiresLuggageTag" defaultChecked={baggage?.requiresLuggageTag ?? false} className="rounded" />
+        Obrigatório etiqueta identificadora na bagagem
+      </label>
+      <Field label="Detalhes" className="sm:col-span-6">
+        <textarea name="details" rows={2} defaultValue={baggage?.details ?? ""} className={inputCls} />
       </Field>
     </>
   );
