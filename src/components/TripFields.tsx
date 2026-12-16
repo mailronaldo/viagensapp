@@ -1433,6 +1433,7 @@ export function PassFields({
     currency: string | null;
     status: string;
     details: string | null;
+    activationDate: string | null;
   } | null;
 }) {
   return (
@@ -1461,7 +1462,10 @@ export function PassFields({
       <Field label="Gestão do Passe" className="sm:col-span-2">
         <EnumSelect name="usageMode" options={PASS_USAGE_MODE_LABEL} defaultValue={pass?.usageMode ?? "VALIDITY_DAYS"} />
       </Field>
-      <Field label="Validade em dias" hint="A partir do primeiro uso." className="sm:col-span-2">
+      <Field label="Data de Ativação" hint="Se já souber a data fixa (do pedido). Em branco, conta a partir do primeiro uso." className="sm:col-span-2">
+        <input name="activationDate" type="date" defaultValue={pass?.activationDate ?? ""} className={inputCls} />
+      </Field>
+      <Field label="Validade em dias" hint="A partir da ativação (ou do primeiro uso, se não informada)." className="sm:col-span-2">
         <input name="validityDays" inputMode="numeric" defaultValue={pass?.validityDays ?? ""} className={inputCls} />
       </Field>
       <Field label="Limite de Uso" hint="Máximo de usos permitidos." className="sm:col-span-2">

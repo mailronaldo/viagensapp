@@ -270,7 +270,7 @@ export default async function TravelerHubPage({
                         <div className="min-w-0">
                           <p className="font-medium">{p.name}</p>
                           <p className="text-xs text-slate-500">
-                            {[p.provider, `uso ${p.usedCount} de ${p.maxUses ?? "∞"}`, p.firstUsedAt ? `1º uso ${formatDate(p.firstUsedAt)}` : null]
+                            {[p.provider, `uso ${p.usedCount} de ${p.maxUses ?? "∞"}`, p.activationDate ? `ativo desde ${formatDate(p.activationDate)}` : p.firstUsedAt ? `1º uso ${formatDate(p.firstUsedAt)}` : null]
                               .filter(Boolean)
                               .join(" · ")}
                           </p>

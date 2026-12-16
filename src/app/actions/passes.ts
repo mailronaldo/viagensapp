@@ -99,6 +99,7 @@ export async function addPassAction(tripId: string, travelerId: string, formData
     category: await getTicketCategoryId(),
     passNumber: str(formData, "passNumber"),
     details: str(formData, "details"),
+    activationDate: str(formData, "activationDate"),
   });
   redirect(back);
 }
@@ -142,6 +143,7 @@ async function updatePass(tripId: string, ownerId: string, passId: string, formD
       category: await getTicketCategoryId(),
       passNumber: str(formData, "passNumber"),
       details: str(formData, "details"),
+      activationDate: str(formData, "activationDate"),
     })
     .where(eq(t.passes.id, passId));
   // O valor pode ter mudado — recalcula se ainda bate com os pagamentos já lançados.
@@ -208,7 +210,7 @@ export async function useItemPassAction(tripId: string, itemId: string, formData
   }
 
   await db.insert(t.activityPassUsages).values({ itemId, passId }).onConflictDoNothing();
-  if (!pass.firstUsedAt) {
+  if (!pass.activationDate && !pass.firstUsedAt) {
     await db.update(t.passes).set({ firstUsedAt: item.date }).where(eq(t.passes.id, passId));
   }
   redirect(back);
@@ -269,7 +271,7 @@ export async function useBookingPassAction(tripId: string, bookingId: string, fo
   }
 
   await db.insert(t.transportPassUsages).values({ bookingId, passId }).onConflictDoNothing();
-  if (!pass.firstUsedAt) {
+  if (!pass.activationDate && !pass.firstUsedAt) {
     await db.update(t.passes).set({ firstUsedAt: await firstLegDate(bookingId) }).where(eq(t.passes.id, passId));
   }
   redirect(back);

@@ -505,6 +505,13 @@
       "when": 1797391682429,
       "tag": "0071_kind_earthquake",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1797393059061,
+      "tag": "0072_flat_warbound",
+      "breakpoints": true
     }
   ]
 }

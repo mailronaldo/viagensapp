@@ -858,6 +858,10 @@ export const passes = pgTable(
     category: text("category").references(() => expenseCategories.id),
     passNumber: text("pass_number"),
     details: text("details"),
+    // Data fixa de ativação já contratada no pedido — quando preenchida, vale
+    // como o início da validade em vez de esperar o primeiro uso (ver
+    // `firstUsedAt` abaixo e `app/actions/passes.ts`).
+    activationDate: date("activation_date"),
     firstUsedAt: date("first_used_at"),
     createdAt: createdAt(),
   },
