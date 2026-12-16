@@ -4,6 +4,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { ArrowLeft, Pencil } from "lucide-react";
 import { db, t } from "@/db";
 import { requireTripAccess } from "@/lib/access";
+import { StopPropagationSpan } from "@/components/StopPropagationSpan";
 import { formatDateTime, formatMoney, nowWallClockIn } from "@/lib/format";
 import { getTripCities, listNeighborhoodsForCities } from "@/services/cities";
 import { listBookingTypes } from "@/services/catalogs";
@@ -235,15 +236,16 @@ export default async function EditBookingPage({
                         <p className="text-xs text-slate-500">
                           Cartão de embarque:{" "}
                           {v.boardingPassDocumentId ? (
-                            <a
-                              href={`/api/files/${trip.id}/${v.boardingPassDocumentId}`}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="text-brand-700 hover:underline"
-                              onClick={(e) => e.stopPropagation()}
-                            >
-                              📎 {voucherDocById.get(v.boardingPassDocumentId) ?? "ver anexo"}
-                            </a>
+                            <StopPropagationSpan>
+                              <a
+                                href={`/api/files/${trip.id}/${v.boardingPassDocumentId}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="text-brand-700 hover:underline"
+                              >
+                                📎 {voucherDocById.get(v.boardingPassDocumentId) ?? "ver anexo"}
+                              </a>
+                            </StopPropagationSpan>
                           ) : (
                             "não encontrado"
                           )}
