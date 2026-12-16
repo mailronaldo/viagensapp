@@ -8,6 +8,11 @@ import { getCostTotal } from "@/services/cost-center";
 import { listBookingTypes, toNameMap } from "@/services/catalogs";
 import { deleteTripAction } from "@/app/actions/trips";
 import { Card, btnDanger } from "@/components/ui";
+import { CountryFlag } from "@/components/CountryFlag";
+
+function dayCountryCodes(cities: { countryCode: string | null }[]) {
+  return [...new Set(cities.map((c) => c.countryCode).filter((code): code is string => !!code))];
+}
 
 export default async function TripDashboardPage({
   params,
@@ -80,12 +85,19 @@ export default async function TripDashboardPage({
                       </p>
                       {d.summary && <p className="mt-0.5 line-clamp-2 text-sm text-slate-600">{d.summary}</p>}
                     </div>
-                    <div className="shrink-0 text-right text-xs text-slate-500">
+                    <div className="flex shrink-0 flex-col items-end justify-between text-right text-xs text-slate-500">
                       <p>
                         {d.activityCount === 0
                           ? "Sem atividades"
                           : `${d.activityCount} atividade${d.activityCount > 1 ? "s" : ""}`}
                       </p>
+                      {dayCountryCodes(d.cities).length > 0 && (
+                        <div className="flex gap-1">
+                          {dayCountryCodes(d.cities).map((code) => (
+                            <CountryFlag key={code} code={code} />
+                          ))}
+                        </div>
+                      )}
                     </div>
                   </Card>
                 </Link>

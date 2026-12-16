@@ -11,6 +11,7 @@ import { listActivityTypes, listBookingTypes, listLodgingTypes, toNameMap } from
 import { DayStrip } from "@/components/DayStrip";
 import { TravelerAgenda } from "@/components/TravelerAgenda";
 import { Card, EmptyState } from "@/components/ui";
+import { CountryFlag } from "@/components/CountryFlag";
 
 export default async function TravelerDayPage({ params }: { params: Promise<{ id: string; date: string }> }) {
   const { id, date } = await params;
@@ -67,7 +68,8 @@ export default async function TravelerDayPage({ params }: { params: Promise<{ id
         {plan.cities.length > 0 && (
           <div className="mt-2 flex flex-wrap gap-2">
             {plan.cities.map((c) => (
-              <span key={c.id} className="rounded-full bg-brand-50 px-2 py-0.5 text-xs text-brand-900">
+              <span key={c.id} className="flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-xs text-brand-900">
+                {c.countryCode && <CountryFlag code={c.countryCode} />}
                 📍 {c.name}
               </span>
             ))}

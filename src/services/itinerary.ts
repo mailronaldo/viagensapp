@@ -8,7 +8,7 @@ export type DaySummary = {
   number: number; // "Dia N"
   title: string | null;
   summary: string | null;
-  cities: { id: string; name: string }[];
+  cities: { id: string; name: string; countryCode: string | null }[];
   activityCount: number;
 };
 
@@ -69,6 +69,7 @@ export async function getItinerarySummary(trip: {
           tripDayId: t.tripDayCities.tripDayId,
           id: t.cities.id,
           name: t.cities.name,
+          countryCode: t.cities.countryCode,
         })
         .from(t.tripDayCities)
         .innerJoin(t.cities, eq(t.cities.id, t.tripDayCities.cityId))
@@ -94,7 +95,7 @@ export async function getItinerarySummary(trip: {
       title: plan?.title ?? null,
       summary: plan?.summary ?? null,
       cities: plan
-        ? links.filter((l) => l.tripDayId === plan.id).map((l) => ({ id: l.id, name: l.name }))
+        ? links.filter((l) => l.tripDayId === plan.id).map((l) => ({ id: l.id, name: l.name, countryCode: l.countryCode }))
         : [],
       activityCount: countByDate.get(date) ?? 0,
     };
@@ -108,9 +109,9 @@ export async function getDayPlan(tripId: string, date: string) {
     .from(t.tripDays)
     .where(and(eq(t.tripDays.tripId, tripId), eq(t.tripDays.date, date)))
     .limit(1);
-  if (!plan) return { title: null, summary: null, cities: [] as { id: string; name: string }[] };
+  if (!plan) return { title: null, summary: null, cities: [] as { id: string; name: string; countryCode: string | null }[] };
   const cities = await db
-    .select({ id: t.cities.id, name: t.cities.name })
+    .select({ id: t.cities.id, name: t.cities.name, countryCode: t.cities.countryCode })
     .from(t.tripDayCities)
     .innerJoin(t.cities, eq(t.cities.id, t.tripDayCities.cityId))
     .innerJoin(t.tripCities, and(eq(t.tripCities.cityId, t.cities.id), eq(t.tripCities.tripId, tripId)))

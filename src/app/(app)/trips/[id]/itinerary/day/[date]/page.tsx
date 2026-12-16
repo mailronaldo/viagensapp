@@ -25,6 +25,7 @@ import { DayStrip } from "@/components/DayStrip";
 import { ItemFields, LodgingFields, QuickBookingFields } from "@/components/TripFields";
 import { ConfirmDeleteButton } from "@/components/ConfirmDeleteButton";
 import { EditDaySummaryButton } from "@/components/EditDaySummaryButton";
+import { CountryFlag } from "@/components/CountryFlag";
 import {
   AddPanel,
   Card,
@@ -113,7 +114,8 @@ export default async function ItineraryDayPage({
         {plan.cities.length > 0 && (
           <div className="mt-2 flex flex-wrap gap-2">
             {plan.cities.map((c) => (
-              <span key={c.id} className="rounded-full bg-brand-50 px-2 py-0.5 text-xs text-brand-900">
+              <span key={c.id} className="flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-xs text-brand-900">
+                {c.countryCode && <CountryFlag code={c.countryCode} />}
                 📍 {c.name}
               </span>
             ))}
