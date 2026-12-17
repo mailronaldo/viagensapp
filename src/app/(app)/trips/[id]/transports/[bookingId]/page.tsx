@@ -96,6 +96,9 @@ export default async function EditBookingPage({
   const usedTravelerIds = new Set(vouchers.filter((v) => !v.isGroup).map((v) => v.travelerId));
   const availableTravelerOptions = travelerOptions.filter((tr) => !usedTravelerIds.has(tr.id));
   const groupVoucherExists = vouchers.some((v) => v.isGroup);
+  // Quem tem um passe vinculado a este transporte também tem direito a assento/bagagem,
+  // mesmo sem voucher — o passe cobre só o viajante dono dele (sem noção de "grupo").
+  const passTravelerIds = new Set(passUsages.map((u) => u.pass.travelerId));
   const travelerPayerName = new Map(travelerOptions.map((tr) => [tr.id ?? "owner", tr.name]));
   const voucherPaymentsByVoucher = new Map(
     await Promise.all(vouchers.map(async (v) => [v.id, await listPayments("TRANSPORT_VOUCHER", v.id)] as const)),
@@ -113,10 +116,12 @@ export default async function EditBookingPage({
   const effectiveCheckInStatus = (v: { checkInStatus: string }) =>
     v.checkInStatus === "CONCLUIDO" ? "CONCLUIDO" : checkInDisplayStatus;
 
-  // Assentos/bagagens só fazem sentido pra quem já tem voucher deste transporte (voucher do
-  // grupo cobre todo mundo; senão, só quem tem voucher individual) — e, dentro desses, só pra
-  // quem ainda não tem o lançamento em todos os trechos aplicáveis.
-  const voucherEligibleTravelers = groupVoucherExists ? travelerOptions : travelerOptions.filter((tr) => usedTravelerIds.has(tr.id));
+  // Assentos/bagagens só fazem sentido pra quem já tem voucher ou passe deste transporte
+  // (voucher do grupo cobre todo mundo; senão, só quem tem voucher individual ou passe) — e,
+  // dentro desses, só pra quem ainda não tem o lançamento em todos os trechos aplicáveis.
+  const voucherEligibleTravelers = groupVoucherExists
+    ? travelerOptions
+    : travelerOptions.filter((tr) => usedTravelerIds.has(tr.id) || passTravelerIds.has(tr.id));
 
   const seatsByTraveler = new Map<string | null, Set<string>>();
   for (const s of seats) seatsByTraveler.set(s.travelerId, (seatsByTraveler.get(s.travelerId) ?? new Set()).add(s.bookingLegId));
@@ -449,7 +454,7 @@ export default async function EditBookingPage({
               ) : (
                 <EmptyState>
                   {voucherEligibleTravelers.length === 0
-                    ? "Nenhum viajante com voucher deste transporte ainda. Adicione um voucher primeiro."
+                    ? "Nenhum viajante com voucher ou passe deste transporte ainda. Adicione um voucher ou vincule um passe primeiro."
                     : "Todos os viajantes com voucher já têm assento cadastrado."}
                 </EmptyState>
               )}
@@ -535,7 +540,7 @@ export default async function EditBookingPage({
               ) : (
                 <EmptyState>
                   {voucherEligibleTravelers.length === 0
-                    ? "Nenhum viajante com voucher deste transporte ainda. Adicione um voucher primeiro."
+                    ? "Nenhum viajante com voucher ou passe deste transporte ainda. Adicione um voucher ou vincule um passe primeiro."
                     : "Todos os viajantes com voucher já têm bagagem cadastrada em todos os trechos."}
                 </EmptyState>
               )}
