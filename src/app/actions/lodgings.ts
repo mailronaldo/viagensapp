@@ -9,7 +9,7 @@ import { HH_MM, ISO_DATE, fail, str } from "@/lib/form";
 import { getLodgingRouteUrls } from "@/services/routes";
 import { deletePaymentsFor } from "@/services/payments";
 
-async function parseLodging(tripId: string, formData: FormData, back: string) {
+async function parseLodging(tripId: string, formData: FormData, back: string, currentAttachmentDocumentId: string | null) {
   const name = str(formData, "name");
   const type = str(formData, "type") ?? "HOTEL";
   const cityId = str(formData, "cityId");
@@ -38,6 +38,16 @@ async function parseLodging(tripId: string, formData: FormData, back: string) {
     if (!city) fail(back, "Cidade inválida.");
   }
 
+  const attachmentDocumentId = await attachmentFromForm({
+    tripId,
+    formData,
+    fileField: "attachment",
+    removeField: "removeAttachment",
+    doc: { type: "RECEIPT", title: `Informações — ${name}` },
+    back,
+    current: currentAttachmentDocumentId,
+  });
+
   return {
     name,
     type,
@@ -47,6 +57,9 @@ async function parseLodging(tripId: string, formData: FormData, back: string) {
     checkInTime,
     checkOutDate,
     checkOutTime,
+    websiteUrl: str(formData, "websiteUrl"),
+    managementUrl: str(formData, "managementUrl"),
+    attachmentDocumentId,
     notes: str(formData, "notes"),
   };
 }
@@ -55,7 +68,7 @@ export async function addLodgingAction(tripId: string, formData: FormData) {
   await requireTripAccess(tripId, { write: true });
   const day = str(formData, "day");
   const back = day ? `/trips/${tripId}/itinerary/day/${day}` : `/trips/${tripId}/lodgings`;
-  const v = await parseLodging(tripId, formData, back);
+  const v = await parseLodging(tripId, formData, back, null);
   const iconDocumentId = await attachmentFromForm({
     tripId,
     formData,
@@ -80,7 +93,7 @@ export async function updateLodgingAction(tripId: string, lodgingId: string, for
     .limit(1);
   if (!current) redirect(`/trips/${tripId}/lodgings`);
 
-  const v = await parseLodging(tripId, formData, back);
+  const v = await parseLodging(tripId, formData, back, current.attachmentDocumentId);
   const iconDocumentId = await attachmentFromForm({
     tripId,
     formData,

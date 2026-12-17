@@ -582,6 +582,11 @@ export const lodgings = pgTable(
     iconDocumentId: text("icon_document_id").references(() => documents.id, {
       onDelete: "set null",
     }),
+    websiteUrl: text("website_url"),
+    managementUrl: text("management_url"),
+    attachmentDocumentId: text("attachment_document_id").references(() => documents.id, {
+      onDelete: "set null",
+    }),
   },
   (t) => [index("lodgings_trip_checkin_idx").on(t.tripId, t.checkInDate)],
 );
@@ -621,6 +626,7 @@ export const lodgingVouchers = pgTable("lodging_vouchers", {
   status: valueStatus("status").notNull().default("ESTIMADO"),
   category: text("category").references(() => expenseCategories.id),
   voucherDocumentId: text("voucher_document_id").references(() => documents.id, { onDelete: "set null" }),
+  receiptDocumentId: text("receipt_document_id").references(() => documents.id, { onDelete: "set null" }),
   notes: text("notes"),
   createdAt: createdAt(),
 });

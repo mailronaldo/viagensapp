@@ -42,12 +42,15 @@ export default async function EditLodgingPage({
     .limit(1);
   if (!lodging) notFound();
 
-  const [cities, types, methods, iconDoc, currencies, travelerOptions, subcategories, owner] = await Promise.all([
+  const [cities, types, methods, iconDoc, attachmentDoc, currencies, travelerOptions, subcategories, owner] = await Promise.all([
     getTripCities(trip.id),
     listLodgingTypes(),
     listReservationMethods(),
     lodging.iconDocumentId
       ? db.select({ fileName: t.documents.fileName }).from(t.documents).where(eq(t.documents.id, lodging.iconDocumentId)).limit(1)
+      : Promise.resolve([]),
+    lodging.attachmentDocumentId
+      ? db.select({ fileName: t.documents.fileName }).from(t.documents).where(eq(t.documents.id, lodging.attachmentDocumentId)).limit(1)
       : Promise.resolve([]),
     listClientCurrencyCodes(trip.ownerId),
     listTripTravelerOptions(trip),
@@ -55,8 +58,11 @@ export default async function EditLodgingPage({
     db.select({ name: t.users.name }).from(t.users).where(eq(t.users.id, trip.ownerId)).limit(1).then(([o]) => o),
   ]);
   const iconAttachment = iconDoc[0] ? { name: iconDoc[0].fileName, href: `/api/files/${trip.id}/${lodging.iconDocumentId}` } : null;
+  const lodgingAttachment = attachmentDoc[0] ? { name: attachmentDoc[0].fileName, href: `/api/files/${trip.id}/${lodging.attachmentDocumentId}` } : null;
   const vouchers = await listLodgingVouchers(lodgingId, owner?.name ?? "Dono");
-  const voucherDocIds = vouchers.map((v) => v.voucherDocumentId).filter((docId): docId is string => !!docId);
+  const voucherDocIds = vouchers
+    .flatMap((v) => [v.voucherDocumentId, v.receiptDocumentId])
+    .filter((docId): docId is string => !!docId);
   const voucherDocs = voucherDocIds.length
     ? await db.select({ id: t.documents.id, fileName: t.documents.fileName }).from(t.documents).where(inArray(t.documents.id, voucherDocIds))
     : [];
@@ -101,7 +107,7 @@ export default async function EditLodgingPage({
         <ErrorBanner message={error} />
         <form action={updateLodgingAction.bind(null, trip.id, lodging.id)} className="grid gap-3 sm:grid-cols-6">
           <input type="hidden" name="day" value={day ?? ""} />
-          <LodgingFields cities={cities} types={types} lodging={lodging} iconAttachment={iconAttachment} />
+          <LodgingFields cities={cities} types={types} lodging={lodging} iconAttachment={iconAttachment} attachment={lodgingAttachment} />
           <div className="flex gap-2 sm:col-span-6">
             <button className={btnPrimary}>Salvar alterações</button>
             <Link href={cancelHref} className={btnGhost}>
@@ -155,6 +161,11 @@ export default async function EditLodgingPage({
                           attachment={
                             v.voucherDocumentId
                               ? { name: voucherDocById.get(v.voucherDocumentId) ?? "voucher", href: `/api/files/${trip.id}/${v.voucherDocumentId}` }
+                              : null
+                          }
+                          receiptAttachment={
+                            v.receiptDocumentId
+                              ? { name: voucherDocById.get(v.receiptDocumentId) ?? "recibo", href: `/api/files/${trip.id}/${v.receiptDocumentId}` }
                               : null
                           }
                         />

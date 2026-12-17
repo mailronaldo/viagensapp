@@ -243,12 +243,14 @@ export function LodgingFields({
   lodging,
   defaultDate,
   iconAttachment,
+  attachment,
 }: {
   cities: { id: string; name: string }[];
   types: { id: string; name: string }[];
   lodging?: Lodging;
   defaultDate?: string;
   iconAttachment?: { name: string; href: string } | null;
+  attachment?: { name: string; href: string } | null;
 }) {
   return (
     <>
@@ -289,12 +291,26 @@ export function LodgingFields({
       <Field label="Endereço" className="sm:col-span-6">
         <input name="address" defaultValue={lodging?.address ?? ""} className={inputCls} />
       </Field>
+      <Field label="URL da hospedagem" className="sm:col-span-3">
+        <input name="websiteUrl" type="url" defaultValue={lodging?.websiteUrl ?? ""} placeholder="https://..." className={inputCls} />
+      </Field>
+      <Field label="URL para gerenciamento da reserva" className="sm:col-span-3">
+        <input name="managementUrl" type="url" defaultValue={lodging?.managementUrl ?? ""} placeholder="https://..." className={inputCls} />
+      </Field>
       <AttachmentField
         label="Ícone da hospedagem (opcional — recomendado 256×256px, PNG/JPG)"
         name="icon"
         removeName="removeIcon"
         current={iconAttachment?.name}
         href={iconAttachment?.href}
+        className="sm:col-span-3"
+      />
+      <AttachmentField
+        label="Informações da hospedagem (PDF ou imagem)"
+        name="attachment"
+        removeName="removeAttachment"
+        current={attachment?.name}
+        href={attachment?.href}
         className="sm:col-span-3"
       />
       <Field label="Observações" className="sm:col-span-6">
@@ -313,6 +329,7 @@ export function LodgingVoucherFields({
   voucher,
   travelerIds,
   attachment,
+  receiptAttachment,
 }: {
   trip: { baseCurrency: string };
   travelers: { id: string | null; name: string }[];
@@ -334,6 +351,7 @@ export function LodgingVoucherFields({
   /** Viajantes já cobertos por este voucher (modo edição): "owner" ou o id do viajante. */
   travelerIds?: string[];
   attachment?: { name: string; href: string } | null;
+  receiptAttachment?: { name: string; href: string } | null;
 }) {
   const checkedTravelers = new Set(travelerIds ?? []);
   return (
@@ -407,6 +425,14 @@ export function LodgingVoucherFields({
           className="sm:col-span-6"
         />
       </fieldset>
+      <AttachmentField
+        label="Recibo da hospedagem (PDF ou imagem)"
+        name="receipt"
+        removeName="removeReceipt"
+        current={receiptAttachment?.name}
+        href={receiptAttachment?.href}
+        className="sm:col-span-6"
+      />
       <Field label="Observações" className="sm:col-span-6">
         <textarea name="notes" rows={2} defaultValue={voucher?.notes ?? ""} className={inputCls} />
       </Field>

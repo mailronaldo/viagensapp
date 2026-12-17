@@ -103,10 +103,21 @@ export async function addVoucherAction(tripId: string, lodgingId: string, formDa
     back,
     current: null,
   });
+  const receiptDocumentId = await attachmentFromForm({
+    tripId,
+    formData,
+    fileField: "receipt",
+    doc: { type: "RECEIPT", title: `Recibo — ${v.name}` },
+    back,
+    current: null,
+  });
 
   await db.transaction(async (tx) => {
     // Sem status manual — vira "Pago" sozinho quando a soma dos pagamentos bater com o total.
-    const [row] = await tx.insert(t.lodgingVouchers).values({ lodgingId, ...v, status: "A_PAGAR", voucherDocumentId }).returning({ id: t.lodgingVouchers.id });
+    const [row] = await tx
+      .insert(t.lodgingVouchers)
+      .values({ lodgingId, ...v, status: "A_PAGAR", voucherDocumentId, receiptDocumentId })
+      .returning({ id: t.lodgingVouchers.id });
     if (!v.isGroup) {
       await tx.insert(t.lodgingVoucherTravelers).values(travelerIds.map((travelerId) => ({ voucherId: row.id, travelerId })));
     }
@@ -137,9 +148,18 @@ export async function updateVoucherAction(tripId: string, lodgingId: string, vou
     back,
     current: current!.voucherDocumentId,
   });
+  const receiptDocumentId = await attachmentFromForm({
+    tripId,
+    formData,
+    fileField: "receipt",
+    removeField: "removeReceipt",
+    doc: { type: "RECEIPT", title: `Recibo — ${v.name}` },
+    back,
+    current: current!.receiptDocumentId,
+  });
 
   await db.transaction(async (tx) => {
-    await tx.update(t.lodgingVouchers).set({ ...v, voucherDocumentId }).where(eq(t.lodgingVouchers.id, voucherId));
+    await tx.update(t.lodgingVouchers).set({ ...v, voucherDocumentId, receiptDocumentId }).where(eq(t.lodgingVouchers.id, voucherId));
     await tx.delete(t.lodgingVoucherTravelers).where(eq(t.lodgingVoucherTravelers.voucherId, voucherId));
     if (!v.isGroup) {
       await tx.insert(t.lodgingVoucherTravelers).values(travelerIds.map((travelerId) => ({ voucherId, travelerId })));
