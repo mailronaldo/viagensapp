@@ -7,6 +7,7 @@ import { payerIdsBySource, type PaymentSourceType } from "@/services/payments";
 export type CostSource =
   | "expense"
   | "transport"
+  | "booking_seat"
   | "lodging"
   | "chip"
   | "ticket"
@@ -37,6 +38,7 @@ export type CostEntry = {
 const PAYMENT_SOURCE_BY_COST_SOURCE: Record<CostSource, PaymentSourceType> = {
   expense: "EXPENSE",
   transport: "TRANSPORT_VOUCHER",
+  booking_seat: "BOOKING_SEAT",
   lodging: "LODGING_VOUCHER",
   chip: "CHIP",
   ticket: "ACTIVITY_TICKET",
@@ -49,6 +51,7 @@ const PAYMENT_SOURCE_BY_COST_SOURCE: Record<CostSource, PaymentSourceType> = {
 export const SOURCE_LABEL: Record<CostSource, string> = {
   expense: "Custo avulso",
   transport: "Transporte",
+  booking_seat: "Assento",
   lodging: "Hospedagem",
   chip: "Internet / chip",
   ticket: "Ingresso",
@@ -60,8 +63,23 @@ export const SOURCE_LABEL: Record<CostSource, string> = {
 
 /** Todo lançamento de valor da viagem, de todas as origens, num formato único. */
 export async function listCostEntries(tripId: string): Promise<CostEntry[]> {
-  const [owner, travelers, expenses, bookings, transportVouchers, lodgings, lodgingVouchers, lodgingVoucherTravelers, chips, tickets, passes, insurances, items, itemExpenseRows] =
-    await Promise.all([
+  const [
+    owner,
+    travelers,
+    expenses,
+    bookings,
+    transportVouchers,
+    bookingSeats,
+    lodgings,
+    lodgingVouchers,
+    lodgingVoucherTravelers,
+    chips,
+    tickets,
+    passes,
+    insurances,
+    items,
+    itemExpenseRows,
+  ] = await Promise.all([
       db
         .select({ id: t.trips.ownerId, name: t.users.name })
         .from(t.trips)
@@ -80,6 +98,12 @@ export async function listCostEntries(tripId: string): Promise<CostEntry[]> {
         .select({ voucher: t.transportVouchers })
         .from(t.transportVouchers)
         .innerJoin(t.bookings, eq(t.bookings.id, t.transportVouchers.bookingId))
+        .where(eq(t.bookings.tripId, tripId)),
+      db
+        .select({ seat: t.bookingSeats, bookingId: t.bookingLegs.bookingId })
+        .from(t.bookingSeats)
+        .innerJoin(t.bookingLegs, eq(t.bookingLegs.id, t.bookingSeats.bookingLegId))
+        .innerJoin(t.bookings, eq(t.bookings.id, t.bookingLegs.bookingId))
         .where(eq(t.bookings.tripId, tripId)),
       db.select().from(t.lodgings).where(eq(t.lodgings.tripId, tripId)),
       db
@@ -153,6 +177,27 @@ export async function listCostEntries(tripId: string): Promise<CostEntry[]> {
       payerIds: [],
       createdAt: v.createdAt.toISOString(),
       editHref: `/trips/${tripId}/transports/${v.bookingId}`,
+    });
+  }
+
+  // Só entra quando tem custo lançado — nem todo assento tem taxa (ver
+  // app/actions/booking-seats.ts, price é opcional).
+  for (const { seat: s, bookingId } of bookingSeats) {
+    if (!s.price) continue;
+    const booking = bookingById.get(bookingId);
+    entries.push({
+      id: s.id,
+      source: "booking_seat",
+      title: `Assento ${s.seat} — ${booking?.title ?? "Transporte"}`,
+      category: s.category,
+      status: s.status,
+      amount: s.price,
+      currency: s.currency,
+      travelerLabel: nameOrOwner(s.travelerId),
+      travelerIds: [s.travelerId],
+      payerIds: [],
+      createdAt: s.createdAt.toISOString(),
+      editHref: `/trips/${tripId}/transports/${bookingId}`,
     });
   }
 
