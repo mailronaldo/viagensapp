@@ -30,22 +30,38 @@ export default async function CostCenterPage({
   await ensureTodayRates(clientCurrencies);
   const categoryName = toNameMap(categories);
   const converted = await withConvertedAmounts(entries, trip.baseCurrency);
+  const travelerName = new Map(travelerOptions.map((tr) => [tr.id, tr.name]));
+  const groupSize = travelerOptions.length;
 
-  const filtered = converted.filter((e) => {
-    if (category && e.category !== category) return false;
-    if (traveler === "group" && e.travelerIds.length > 0) return false;
-    if (traveler && traveler !== "group" && traveler !== "") {
-      const wanted = traveler === "owner" ? null : traveler;
-      if (!e.travelerIds.includes(wanted)) return false;
-    }
+  const filtered = converted.flatMap((e) => {
+    if (category && e.category !== category) return [];
     if (payer) {
       const wanted = payer === "owner" ? null : payer;
-      if (!e.payerIds.includes(wanted)) return false;
+      if (!e.payerIds.includes(wanted)) return [];
     }
     const day = e.createdAt.slice(0, 10);
-    if (from && day < from) return false;
-    if (to && day > to) return false;
-    return true;
+    if (from && day < from) return [];
+    if (to && day > to) return [];
+
+    const isGroupEntry = e.travelerIds.length === 0;
+    if (traveler === "group") return isGroupEntry ? [e] : [];
+    if (traveler && traveler !== "") {
+      const wanted = traveler === "owner" ? null : traveler;
+      if (!isGroupEntry) return e.travelerIds.includes(wanted) ? [e] : [];
+      if (groupSize <= 0) return [];
+      // Custo lançado "do grupo": mostra a cota de 1 pessoa, dividindo
+      // igualmente pelo total de viajantes da viagem.
+      return [
+        {
+          ...e,
+          amount: e.amount ? String(Number(e.amount) / groupSize) : e.amount,
+          amountBase: e.amountBase !== null ? e.amountBase / groupSize : null,
+          title: `${e.title} (cota do grupo, 1/${groupSize})`,
+          travelerLabel: `${travelerName.get(wanted) ?? e.travelerLabel} (cota do grupo)`,
+        },
+      ];
+    }
+    return [e];
   });
   filtered.sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0));
 
