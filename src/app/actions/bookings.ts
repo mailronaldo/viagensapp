@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { db, t } from "@/db";
 import { requireTripAccess } from "@/lib/access";
 import { attachmentFromForm } from "@/lib/attachment";
@@ -162,13 +162,32 @@ export async function updateBookingAction(tripId: string, bookingId: string, for
       .update(t.bookings)
       .set(v)
       .where(and(eq(t.bookings.id, bookingId), eq(t.bookings.tripId, tripId)));
-    // Substitui os trechos (somente ida/ida e volta) do zero — evita lidar
-    // com sobra de trechos de uma troca de tipo de viagem. Múltiplos trechos
-    // não mexe aqui: são geridos pelo painel "Trechos" à parte.
+    // Atualiza os trechos (somente ida/ida e volta) no lugar, por legOrder —
+    // preserva o id de cada trecho que já existia, senão o delete+insert
+    // antigo cascateava e apagava assentos/bagagens já lançados nesse trecho
+    // (ver bookingSeats/bookingBaggages, que referenciam bookingLegId com
+    // onDelete cascade). Múltiplos trechos não mexe aqui: são geridos pelo
+    // painel "Trechos" à parte.
     if (v.tripType !== "MULTI_LEG") {
-      await tx.delete(t.bookingLegs).where(eq(t.bookingLegs.bookingId, bookingId));
-      if (legs.length > 0) {
-        await tx.insert(t.bookingLegs).values(legs.map((leg) => ({ bookingId, ...leg })));
+      const existingLegs = await tx
+        .select({ id: t.bookingLegs.id, legOrder: t.bookingLegs.legOrder })
+        .from(t.bookingLegs)
+        .where(eq(t.bookingLegs.bookingId, bookingId));
+      const existingByOrder = new Map(existingLegs.map((leg) => [leg.legOrder, leg.id]));
+      for (const leg of legs) {
+        const existingId = existingByOrder.get(leg.legOrder);
+        if (existingId) {
+          await tx.update(t.bookingLegs).set(leg).where(eq(t.bookingLegs.id, existingId));
+          existingByOrder.delete(leg.legOrder);
+        } else {
+          await tx.insert(t.bookingLegs).values({ bookingId, ...leg });
+        }
+      }
+      // Sobrou algum trecho de um tipo de viagem anterior (ex.: volta
+      // removida ao trocar de ida-e-volta pra somente ida) — esse sim some.
+      const staleLegIds = [...existingByOrder.values()];
+      if (staleLegIds.length > 0) {
+        await tx.delete(t.bookingLegs).where(inArray(t.bookingLegs.id, staleLegIds));
       }
     }
   });
