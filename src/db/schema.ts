@@ -401,6 +401,7 @@ export const bookings = pgTable(
     // cobre todo mundo); quando a compra é por viajante, isso fica no voucher.
     orderNumber: text("order_number"),
     managementUrl: text("management_url"),
+    attachmentDocumentId: text("attachment_document_id").references(() => documents.id, { onDelete: "set null" }),
     tripType: bookingTripType("trip_type").notNull().default("ONE_WAY"),
     details: text("details"),
     // Liga os 3 avisos automáticos (check-in, 24h e 12h antes do embarque)
@@ -480,6 +481,7 @@ export const bookingSeats = pgTable(
     currency: text("currency"),
     status: valueStatus("status").notNull().default("ESTIMADO"),
     category: text("category").references(() => expenseCategories.id),
+    attachmentDocumentId: text("attachment_document_id").references(() => documents.id, { onDelete: "set null" }),
     // Free-text pra qualquer observação do assento (ex.: motivo da troca).
     details: text("details"),
     createdAt: createdAt(),

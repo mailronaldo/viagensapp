@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 import { db, t } from "@/db";
 import { requireTripAccess } from "@/lib/access";
+import { attachmentFromForm } from "@/lib/attachment";
 import { LOCAL_DATETIME, fail, str, toWallClock } from "@/lib/form";
 import { deletePaymentsFor } from "@/services/payments";
 
@@ -93,7 +94,7 @@ async function parseLegs(formData: FormData, tripId: string, tripType: string, b
   return [{ legOrder: 1, ...oneWay }];
 }
 
-async function parseBooking(tripId: string, formData: FormData, back: string) {
+async function parseBooking(tripId: string, formData: FormData, back: string, currentAttachmentDocumentId: string | null) {
   const type = str(formData, "type") ?? "OTHER";
   const title = str(formData, "title");
 
@@ -101,12 +102,23 @@ async function parseBooking(tripId: string, formData: FormData, back: string) {
   const [bookingType] = await db.select({ id: t.bookingTypes.id }).from(t.bookingTypes).where(eq(t.bookingTypes.id, type)).limit(1);
   if (!bookingType) fail(back, "Tipo de transporte inválido.");
 
+  const attachmentDocumentId = await attachmentFromForm({
+    tripId,
+    formData,
+    fileField: "attachment",
+    removeField: "removeAttachment",
+    doc: { type: "RECEIPT", title: `Comprovante — ${title}` },
+    back,
+    current: currentAttachmentDocumentId,
+  });
+
   return {
     type,
     title,
     provider: str(formData, "provider"),
     orderNumber: str(formData, "orderNumber"),
     managementUrl: str(formData, "managementUrl"),
+    attachmentDocumentId,
     tripType: parseTripType(formData),
     details: str(formData, "details"),
     notificationsEnabled: formData.get("notificationsEnabled") === "on",
@@ -117,7 +129,7 @@ export async function addBookingAction(tripId: string, formData: FormData) {
   await requireTripAccess(tripId, { write: true });
   const day = str(formData, "day");
   const back = day ? `/trips/${tripId}/itinerary/day/${day}` : `/trips/${tripId}/transports`;
-  const v = await parseBooking(tripId, formData, back);
+  const v = await parseBooking(tripId, formData, back, null);
   const legs = await parseLegs(formData, tripId, v.tripType, back);
 
   const [booking] = await db.insert(t.bookings).values({ tripId, ...v }).returning({ id: t.bookings.id });
@@ -142,7 +154,7 @@ export async function updateBookingAction(tripId: string, bookingId: string, for
     .limit(1);
   if (!current) redirect(`/trips/${tripId}/transports`);
 
-  const v = await parseBooking(tripId, formData, back);
+  const v = await parseBooking(tripId, formData, back, current.attachmentDocumentId);
   const legs = await parseLegs(formData, tripId, v.tripType, back);
 
   await db.transaction(async (tx) => {

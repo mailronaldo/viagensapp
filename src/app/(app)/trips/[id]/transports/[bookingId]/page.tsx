@@ -93,6 +93,19 @@ export default async function EditBookingPage({
     ? await db.select({ id: t.documents.id, fileName: t.documents.fileName }).from(t.documents).where(inArray(t.documents.id, passAttachmentIds))
     : [];
   const passAttachmentById = new Map(passAttachments.map((d) => [d.id, d.fileName]));
+  const bookingAttachment = booking.attachmentDocumentId
+    ? await db
+        .select({ fileName: t.documents.fileName })
+        .from(t.documents)
+        .where(eq(t.documents.id, booking.attachmentDocumentId))
+        .limit(1)
+        .then(([doc]) => (doc ? { name: doc.fileName, href: `/api/files/${trip.id}/${booking.attachmentDocumentId}` } : null))
+    : null;
+  const seatAttachmentIds = seats.map((s) => s.attachmentDocumentId).filter((docId): docId is string => !!docId);
+  const seatAttachments = seatAttachmentIds.length
+    ? await db.select({ id: t.documents.id, fileName: t.documents.fileName }).from(t.documents).where(inArray(t.documents.id, seatAttachmentIds))
+    : [];
+  const seatAttachmentById = new Map(seatAttachments.map((d) => [d.id, d.fileName]));
   const usedTravelerIds = new Set(vouchers.filter((v) => !v.isGroup).map((v) => v.travelerId));
   const availableTravelerOptions = travelerOptions.filter((tr) => !usedTravelerIds.has(tr.id));
   const groupVoucherExists = vouchers.some((v) => v.isGroup);
@@ -167,7 +180,7 @@ export default async function EditBookingPage({
         <ErrorBanner message={error} />
         <form action={updateBookingAction.bind(null, trip.id, booking.id)} className="grid gap-3 sm:grid-cols-6">
           <input type="hidden" name="day" value={day ?? ""} />
-          <BookingFields cities={cities} types={types} neighborhoods={neighborhoods} booking={booking} legs={legs} />
+          <BookingFields cities={cities} types={types} neighborhoods={neighborhoods} booking={booking} legs={legs} attachment={bookingAttachment} />
           <div className="flex gap-2 sm:col-span-6">
             <button className={btnPrimary}>Salvar alterações</button>
             <Link href={cancelHref} className={btnGhost}>
@@ -409,6 +422,11 @@ export default async function EditBookingPage({
                                 currency: s.currency,
                                 details: s.details,
                               }}
+                              attachment={
+                                s.attachmentDocumentId
+                                  ? { name: seatAttachmentById.get(s.attachmentDocumentId) ?? "anexo", href: `/api/files/${trip.id}/${s.attachmentDocumentId}` }
+                                  : null
+                              }
                             />
                             <div className="sm:col-span-6">
                               <button className={btnPrimary}>Salvar assento</button>

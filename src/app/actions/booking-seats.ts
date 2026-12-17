@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 import { db, t } from "@/db";
 import { requireTripAccess } from "@/lib/access";
+import { attachmentFromForm } from "@/lib/attachment";
 import { fail, parseDecimal, str } from "@/lib/form";
 import { isInTripGroup } from "@/services/trip-travelers";
 import { listClientCurrencyCodes } from "@/services/currencies";
@@ -58,8 +59,17 @@ export async function addSeatAction(tripId: string, bookingId: string, formData:
 
   const cost = await parseSeatCost(trip.ownerId, formData, back);
 
+  const attachmentDocumentId = await attachmentFromForm({
+    tripId,
+    formData,
+    fileField: "attachment",
+    doc: { type: "RECEIPT", title: `Comprovante — assento ${seat}` },
+    back,
+    current: null,
+  });
+
   try {
-    await db.insert(t.bookingSeats).values({ bookingLegId: legId, travelerId, seat, ...cost, status: "A_PAGAR" });
+    await db.insert(t.bookingSeats).values({ bookingLegId: legId, travelerId, seat, ...cost, attachmentDocumentId, status: "A_PAGAR" });
   } catch {
     fail(back, "Esse viajante já tem assento cadastrado neste trecho.");
   }
@@ -71,7 +81,7 @@ export async function updateSeatAction(tripId: string, bookingId: string, seatId
   const back = bookingEditPath(tripId, bookingId);
 
   const [current] = await db
-    .select({ id: t.bookingSeats.id })
+    .select({ id: t.bookingSeats.id, attachmentDocumentId: t.bookingSeats.attachmentDocumentId })
     .from(t.bookingSeats)
     .innerJoin(t.bookingLegs, eq(t.bookingLegs.id, t.bookingSeats.bookingLegId))
     .where(and(eq(t.bookingSeats.id, seatId), eq(t.bookingLegs.bookingId, bookingId)))
@@ -83,7 +93,17 @@ export async function updateSeatAction(tripId: string, bookingId: string, seatId
 
   const cost = await parseSeatCost(trip.ownerId, formData, back);
 
-  await db.update(t.bookingSeats).set({ seat, ...cost }).where(eq(t.bookingSeats.id, seatId));
+  const attachmentDocumentId = await attachmentFromForm({
+    tripId,
+    formData,
+    fileField: "attachment",
+    removeField: "removeAttachment",
+    doc: { type: "RECEIPT", title: `Comprovante — assento ${seat}` },
+    back,
+    current: current.attachmentDocumentId,
+  });
+
+  await db.update(t.bookingSeats).set({ seat, ...cost, attachmentDocumentId }).where(eq(t.bookingSeats.id, seatId));
   // O valor pode ter mudado — recalcula se ainda bate com os pagamentos já lançados.
   await recomputeStatus("BOOKING_SEAT", seatId);
   redirect(back);

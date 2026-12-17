@@ -1,0 +1,4 @@
+ALTER TABLE "booking_seats" ADD COLUMN "attachment_document_id" text;--> statement-breakpoint
+ALTER TABLE "bookings" ADD COLUMN "attachment_document_id" text;--> statement-breakpoint
+ALTER TABLE "booking_seats" ADD CONSTRAINT "booking_seats_attachment_document_id_documents_id_fk" FOREIGN KEY ("attachment_document_id") REFERENCES "public"."documents"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "bookings" ADD CONSTRAINT "bookings_attachment_document_id_documents_id_fk" FOREIGN KEY ("attachment_document_id") REFERENCES "public"."documents"("id") ON DELETE set null ON UPDATE no action;

@@ -513,6 +513,7 @@ export function BookingFields({
   booking,
   legs,
   defaultDate,
+  attachment,
 }: {
   cities: { id: string; name: string }[];
   types: { id: string; name: string }[];
@@ -521,6 +522,7 @@ export function BookingFields({
   /** Trechos já cadastrados (modo edição): legs[0] = ida, legs[1] = volta. */
   legs?: LegValue[];
   defaultDate?: string;
+  attachment?: { name: string; href: string } | null;
 }) {
   const outbound = legs?.[0];
   const inbound = legs?.[1];
@@ -548,6 +550,14 @@ export function BookingFields({
       <Field label="URL para gerenciamento" hint="Site da companhia pra gerenciar a reserva/check-in." className="sm:col-span-4">
         <input name="managementUrl" type="url" defaultValue={booking?.managementUrl ?? ""} className={inputCls} />
       </Field>
+      <AttachmentField
+        label="Comprovante (PDF ou imagem)"
+        name="attachment"
+        removeName="removeAttachment"
+        current={attachment?.name}
+        href={attachment?.href}
+        className="sm:col-span-2"
+      />
       <TripTypeToggle
         initialTripType={booking?.tripType}
         oneWay={
@@ -817,6 +827,7 @@ export function BookingSeatFields({
   travelers,
   currencies,
   seat,
+  attachment,
 }: {
   trip: { baseCurrency: string };
   legs: LegOption[];
@@ -831,6 +842,7 @@ export function BookingSeatFields({
     currency: string | null;
     details: string | null;
   } | null;
+  attachment?: { name: string; href: string } | null;
 }) {
   return (
     <>
@@ -869,6 +881,14 @@ export function BookingSeatFields({
           <CurrencyOptions currencies={currencies} />
         </select>
       </Field>
+      <AttachmentField
+        label="Comprovante do assento (PDF ou imagem)"
+        name="attachment"
+        removeName="removeAttachment"
+        current={attachment?.name}
+        href={attachment?.href}
+        className="sm:col-span-3"
+      />
       <Field label="Detalhes" className="sm:col-span-6">
         <textarea name="details" rows={2} defaultValue={seat?.details ?? ""} className={inputCls} />
       </Field>

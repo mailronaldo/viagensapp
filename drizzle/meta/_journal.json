@@ -526,6 +526,13 @@
       "when": 1797450535105,
       "tag": "0074_exotic_charles_xavier",
       "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1797509817137,
+      "tag": "0075_bored_wrecking_crew",
+      "breakpoints": true
     }
   ]
 }
