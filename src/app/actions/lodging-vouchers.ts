@@ -86,8 +86,12 @@ async function parseVoucherValues(
     if (!Number.isInteger(n) || n < 0) fail(back, `${label} inválido.`);
     return n;
   };
-  const hasKitchenRaw = str(formData, "hasKitchen");
-  const hasKitchen = hasKitchenRaw === "yes" ? true : hasKitchenRaw === "no" ? false : null;
+  const tristate = (field: string) => {
+    const raw = str(formData, field);
+    return raw === "yes" ? true : raw === "no" ? false : null;
+  };
+  const hasKitchen = tristate("hasKitchen");
+  const hasLavabo = tristate("hasLavabo");
 
   return {
     name,
@@ -108,6 +112,7 @@ async function parseVoucherValues(
     singleBeds: count("singleBeds", "Número de camas de solteiro"),
     sofaBeds: count("sofaBeds", "Número de sofás-cama"),
     bathrooms: count("bathrooms", "Número de banheiros"),
+    hasLavabo,
     hasKitchen,
     notes: str(formData, "notes"),
   };

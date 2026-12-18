@@ -554,6 +554,13 @@
       "when": 1797616127228,
       "tag": "0078_unknown_meltdown",
       "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1797619536484,
+      "tag": "0079_narrow_thunderbolt",
+      "breakpoints": true
     }
   ]
 }

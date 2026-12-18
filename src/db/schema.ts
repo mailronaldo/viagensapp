@@ -668,6 +668,7 @@ export const lodgingVouchers = pgTable("lodging_vouchers", {
   singleBeds: integer("single_beds"),
   sofaBeds: integer("sofa_beds"),
   bathrooms: integer("bathrooms"),
+  hasLavabo: boolean("has_lavabo"),
   hasKitchen: boolean("has_kitchen"),
   notes: text("notes"),
   createdAt: createdAt(),

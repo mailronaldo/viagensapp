@@ -378,6 +378,7 @@ export function LodgingVoucherFields({
     singleBeds: number | null;
     sofaBeds: number | null;
     bathrooms: number | null;
+    hasLavabo: boolean | null;
     hasKitchen: boolean | null;
   } | null;
   /** Viajantes já cobertos por este voucher (modo edição): "owner" ou o id do viajante. */
@@ -505,6 +506,13 @@ export function LodgingVoucherFields({
         </Field>
         <Field label="Banheiros" className="sm:col-span-1">
           <input name="bathrooms" type="number" min={0} inputMode="numeric" defaultValue={voucher?.bathrooms ?? ""} className={inputCls} />
+        </Field>
+        <Field label="Lavabo" className="sm:col-span-2">
+          <select name="hasLavabo" defaultValue={voucher?.hasLavabo === true ? "yes" : voucher?.hasLavabo === false ? "no" : ""} className={inputCls}>
+            <option value="">—</option>
+            <option value="yes">Sim</option>
+            <option value="no">Não</option>
+          </select>
         </Field>
       </fieldset>
       <Field label="Observações" className="sm:col-span-6">
