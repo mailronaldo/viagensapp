@@ -1,0 +1,1 @@
+ALTER TABLE "lodging_vouchers" ADD COLUMN "bedrooms" integer;

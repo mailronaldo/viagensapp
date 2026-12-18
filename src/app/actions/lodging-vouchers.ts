@@ -103,6 +103,7 @@ async function parseVoucherValues(
     adultGuests: count("adultGuests", "Número de adultos"),
     childGuests: count("childGuests", "Número de crianças"),
     mealPlanId,
+    bedrooms: count("bedrooms", "Número de quartos"),
     doubleBeds: count("doubleBeds", "Número de camas de casal"),
     singleBeds: count("singleBeds", "Número de camas de solteiro"),
     sofaBeds: count("sofaBeds", "Número de sofás-cama"),

@@ -373,6 +373,7 @@ export function LodgingVoucherFields({
     adultGuests: number | null;
     childGuests: number | null;
     mealPlanId: string | null;
+    bedrooms: number | null;
     doubleBeds: number | null;
     singleBeds: number | null;
     sofaBeds: number | null;
@@ -490,10 +491,13 @@ export function LodgingVoucherFields({
             <option value="no">Não</option>
           </select>
         </Field>
+        <Field label="Quartos" className="sm:col-span-1">
+          <input name="bedrooms" type="number" min={0} inputMode="numeric" defaultValue={voucher?.bedrooms ?? ""} className={inputCls} />
+        </Field>
         <Field label="Camas de casal" className="sm:col-span-1">
           <input name="doubleBeds" type="number" min={0} inputMode="numeric" defaultValue={voucher?.doubleBeds ?? ""} className={inputCls} />
         </Field>
-        <Field label="Camas de solteiro" className="sm:col-span-1">
+        <Field label="Camas single" className="sm:col-span-1">
           <input name="singleBeds" type="number" min={0} inputMode="numeric" defaultValue={voucher?.singleBeds ?? ""} className={inputCls} />
         </Field>
         <Field label="Sofá-cama" className="sm:col-span-1">

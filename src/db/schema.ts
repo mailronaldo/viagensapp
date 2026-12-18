@@ -663,6 +663,7 @@ export const lodgingVouchers = pgTable("lodging_vouchers", {
   adultGuests: integer("adult_guests"),
   childGuests: integer("child_guests"),
   mealPlanId: text("meal_plan_id").references(() => mealPlans.id, { onDelete: "set null" }),
+  bedrooms: integer("bedrooms"),
   doubleBeds: integer("double_beds"),
   singleBeds: integer("single_beds"),
   sofaBeds: integer("sofa_beds"),
