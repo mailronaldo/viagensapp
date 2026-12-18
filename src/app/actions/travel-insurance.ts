@@ -43,6 +43,9 @@ async function parseInsurance(ownerId: string, formData: FormData, back: string)
 
   return {
     provider: str(formData, "provider"),
+    supplier: str(formData, "supplier"),
+    planName: str(formData, "planName"),
+    customerNumber: str(formData, "customerNumber"),
     policyNumber: str(formData, "policyNumber"),
     coverageAmount,
     coverageCurrency: coverageAmount ? (coverageCurrency ?? "BRL") : null,

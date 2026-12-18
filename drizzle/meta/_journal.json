@@ -561,6 +561,13 @@
       "when": 1797619536484,
       "tag": "0079_narrow_thunderbolt",
       "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1797622692506,
+      "tag": "0080_cloudy_amphibian",
+      "breakpoints": true
     }
   ]
 }

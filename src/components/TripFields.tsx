@@ -1648,8 +1648,17 @@ export function InsuranceFields({
 }) {
   return (
     <>
-      <Field label="Seguradora / fornecedor" className="sm:col-span-3">
+      <Field label="Seguradora" className="sm:col-span-3">
         <input name="provider" defaultValue={insurance?.provider ?? ""} className={inputCls} />
+      </Field>
+      <Field label="Fornecedor" className="sm:col-span-3">
+        <input name="supplier" defaultValue={insurance?.supplier ?? ""} className={inputCls} />
+      </Field>
+      <Field label="Nome do plano" className="sm:col-span-3">
+        <input name="planName" defaultValue={insurance?.planName ?? ""} className={inputCls} />
+      </Field>
+      <Field label="Número do cliente" className="sm:col-span-3">
+        <input name="customerNumber" defaultValue={insurance?.customerNumber ?? ""} className={inputCls} />
       </Field>
       <Field label="Número da apólice" className="sm:col-span-3">
         <input name="policyNumber" defaultValue={insurance?.policyNumber ?? ""} className={inputCls} />
