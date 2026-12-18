@@ -540,6 +540,13 @@
       "when": 1797550322058,
       "tag": "0076_thin_meteorite",
       "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1797614236924,
+      "tag": "0077_omniscient_mattie_franklin",
+      "breakpoints": true
     }
   ]
 }

@@ -73,6 +73,22 @@ async function parseVoucherValues(
     }
   }
 
+  const mealPlanId = str(formData, "mealPlanId");
+  if (mealPlanId) {
+    const [mp] = await db.select({ id: t.mealPlans.id }).from(t.mealPlans).where(eq(t.mealPlans.id, mealPlanId)).limit(1);
+    if (!mp) fail(back, "Regime de pensão inválido.");
+  }
+
+  const count = (field: string, label: string) => {
+    const raw = str(formData, field);
+    if (!raw) return null;
+    const n = Number(raw);
+    if (!Number.isInteger(n) || n < 0) fail(back, `${label} inválido.`);
+    return n;
+  };
+  const hasKitchenRaw = str(formData, "hasKitchen");
+  const hasKitchen = hasKitchenRaw === "yes" ? true : hasKitchenRaw === "no" ? false : null;
+
   return {
     name,
     subcategoryId,
@@ -84,6 +100,14 @@ async function parseVoucherValues(
     price,
     currency: price ? (currency ?? "BRL") : null,
     category: await getLodgingCategoryId(),
+    adultGuests: count("adultGuests", "Número de adultos"),
+    childGuests: count("childGuests", "Número de crianças"),
+    mealPlanId,
+    doubleBeds: count("doubleBeds", "Número de camas de casal"),
+    singleBeds: count("singleBeds", "Número de camas de solteiro"),
+    sofaBeds: count("sofaBeds", "Número de sofás-cama"),
+    bathrooms: count("bathrooms", "Número de banheiros"),
+    hasKitchen,
     notes: str(formData, "notes"),
   };
 }

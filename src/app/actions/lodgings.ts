@@ -48,6 +48,8 @@ async function parseLodging(tripId: string, formData: FormData, back: string, cu
     current: currentAttachmentDocumentId,
   });
 
+  const facilityIds = formData.getAll("facilityIds").map((v) => String(v));
+
   return {
     name,
     type,
@@ -60,6 +62,8 @@ async function parseLodging(tripId: string, formData: FormData, back: string, cu
     websiteUrl: str(formData, "websiteUrl"),
     managementUrl: str(formData, "managementUrl"),
     attachmentDocumentId,
+    hostPhone: str(formData, "hostPhone"),
+    facilityIds,
     notes: str(formData, "notes"),
   };
 }
@@ -68,7 +72,7 @@ export async function addLodgingAction(tripId: string, formData: FormData) {
   await requireTripAccess(tripId, { write: true });
   const day = str(formData, "day");
   const back = day ? `/trips/${tripId}/itinerary/day/${day}` : `/trips/${tripId}/lodgings`;
-  const v = await parseLodging(tripId, formData, back, null);
+  const { facilityIds, ...v } = await parseLodging(tripId, formData, back, null);
   const iconDocumentId = await attachmentFromForm({
     tripId,
     formData,
@@ -77,7 +81,12 @@ export async function addLodgingAction(tripId: string, formData: FormData) {
     back,
     current: null,
   });
-  await db.insert(t.lodgings).values({ tripId, ...v, iconDocumentId });
+  await db.transaction(async (tx) => {
+    const [row] = await tx.insert(t.lodgings).values({ tripId, ...v, iconDocumentId }).returning({ id: t.lodgings.id });
+    if (facilityIds.length > 0) {
+      await tx.insert(t.lodgingFacilityLinks).values(facilityIds.map((facilityId) => ({ lodgingId: row.id, facilityId })));
+    }
+  });
   redirect(back);
 }
 
@@ -93,7 +102,7 @@ export async function updateLodgingAction(tripId: string, lodgingId: string, for
     .limit(1);
   if (!current) redirect(`/trips/${tripId}/lodgings`);
 
-  const v = await parseLodging(tripId, formData, back, current.attachmentDocumentId);
+  const { facilityIds, ...v } = await parseLodging(tripId, formData, back, current.attachmentDocumentId);
   const iconDocumentId = await attachmentFromForm({
     tripId,
     formData,
@@ -103,10 +112,16 @@ export async function updateLodgingAction(tripId: string, lodgingId: string, for
     back,
     current: current.iconDocumentId,
   });
-  await db
-    .update(t.lodgings)
-    .set({ ...v, iconDocumentId })
-    .where(and(eq(t.lodgings.id, lodgingId), eq(t.lodgings.tripId, tripId)));
+  await db.transaction(async (tx) => {
+    await tx
+      .update(t.lodgings)
+      .set({ ...v, iconDocumentId })
+      .where(and(eq(t.lodgings.id, lodgingId), eq(t.lodgings.tripId, tripId)));
+    await tx.delete(t.lodgingFacilityLinks).where(eq(t.lodgingFacilityLinks.lodgingId, lodgingId));
+    if (facilityIds.length > 0) {
+      await tx.insert(t.lodgingFacilityLinks).values(facilityIds.map((facilityId) => ({ lodgingId, facilityId })));
+    }
+  });
   redirect(day ? `/trips/${tripId}/itinerary/day/${day}` : `${back}?saved=1`);
 }
 

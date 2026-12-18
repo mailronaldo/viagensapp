@@ -57,6 +57,16 @@ export async function listPassTypes() {
   return db.select().from(t.passTypes).orderBy(asc(t.passTypes.name));
 }
 
+/** Facilidades que uma hospedagem pode oferecer (ex.: Wi-Fi, Piscina), cadastradas pela agência. */
+export async function listLodgingFacilities() {
+  return db.select().from(t.lodgingFacilities).orderBy(asc(t.lodgingFacilities.name));
+}
+
+/** Regimes de pensão do voucher de hospedagem (ex.: Café da manhã, All inclusive), cadastrados pela agência. */
+export async function listMealPlans() {
+  return db.select().from(t.mealPlans).orderBy(asc(t.mealPlans.name));
+}
+
 /** Subcategorias de um tipo de hospedagem (ex.: Hotel → Standard, Suíte…), usadas no tipo do voucher. */
 export async function listLodgingTypeSubcategories(lodgingTypeId: string) {
   return db

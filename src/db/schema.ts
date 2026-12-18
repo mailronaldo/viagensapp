@@ -263,6 +263,23 @@ export const passTypes = pgTable("pass_types", {
   createdAt: createdAt(),
 });
 
+// Facilidades que uma hospedagem pode oferecer (ex.: Wi-Fi, Piscina,
+// Estacionamento) — cadastro único da agência, selecionadas por checkbox no
+// cadastro da hospedagem via `lodgingFacilityLinks`.
+export const lodgingFacilities = pgTable("lodging_facilities", {
+  id: id(),
+  name: text("name").notNull().unique(),
+  createdAt: createdAt(),
+});
+
+// Regime de pensão do voucher de hospedagem (ex.: Café da manhã, All inclusive)
+// — cadastro único da agência, igual aos demais.
+export const mealPlans = pgTable("meal_plans", {
+  id: id(),
+  name: text("name").notNull().unique(),
+  createdAt: createdAt(),
+});
+
 // Método como a hospedagem foi reservada (Booking.com, Airbnb, direto com o
 // hotel…). Começa semeado com algumas opções comuns, mas o MASTER pode criar
 // outras — inclusive as que já existiam como texto livre antes deste cadastro.
@@ -587,8 +604,24 @@ export const lodgings = pgTable(
     attachmentDocumentId: text("attachment_document_id").references(() => documents.id, {
       onDelete: "set null",
     }),
+    hostPhone: text("host_phone"),
   },
   (t) => [index("lodgings_trip_checkin_idx").on(t.tripId, t.checkInDate)],
+);
+
+// Facilidades selecionadas para esta hospedagem (checkbox), a partir do
+// cadastro único `lodgingFacilities`.
+export const lodgingFacilityLinks = pgTable(
+  "lodging_facility_links",
+  {
+    lodgingId: text("lodging_id")
+      .notNull()
+      .references(() => lodgings.id, { onDelete: "cascade" }),
+    facilityId: text("facility_id")
+      .notNull()
+      .references(() => lodgingFacilities.id, { onDelete: "cascade" }),
+  },
+  (t) => [uniqueIndex("lodging_facility_links_unique").on(t.lodgingId, t.facilityId)],
 );
 
 // Subcategoria do tipo de hospedagem (ex.: Hotel → Standard, Suíte…), usada
@@ -627,6 +660,14 @@ export const lodgingVouchers = pgTable("lodging_vouchers", {
   category: text("category").references(() => expenseCategories.id),
   voucherDocumentId: text("voucher_document_id").references(() => documents.id, { onDelete: "set null" }),
   receiptDocumentId: text("receipt_document_id").references(() => documents.id, { onDelete: "set null" }),
+  adultGuests: integer("adult_guests"),
+  childGuests: integer("child_guests"),
+  mealPlanId: text("meal_plan_id").references(() => mealPlans.id, { onDelete: "set null" }),
+  doubleBeds: integer("double_beds"),
+  singleBeds: integer("single_beds"),
+  sofaBeds: integer("sofa_beds"),
+  bathrooms: integer("bathrooms"),
+  hasKitchen: boolean("has_kitchen"),
   notes: text("notes"),
   createdAt: createdAt(),
 });

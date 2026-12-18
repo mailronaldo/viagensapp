@@ -5,7 +5,7 @@ import { db, t } from "@/db";
 import { requireTripAccess } from "@/lib/access";
 import { formatDate, formatMoney } from "@/lib/format";
 import { getTripCities } from "@/services/cities";
-import { listLodgingTypes, toNameMap } from "@/services/catalogs";
+import { listLodgingFacilities, listLodgingTypes, toNameMap } from "@/services/catalogs";
 import { listVouchersForLodgings } from "@/services/lodging-vouchers";
 import { VALUE_STATUS_LABEL, VALUE_STATUS_TONE } from "@/lib/labels";
 import { addLodgingAction, deleteLodgingAction } from "@/app/actions/lodgings";
@@ -33,7 +33,7 @@ export default async function LodgingsPage({
   const { error } = await searchParams;
   const { trip, canWrite } = await requireTripAccess(id);
 
-  const [rows, cities, types] = await Promise.all([
+  const [rows, cities, types, facilities] = await Promise.all([
     db
       .select({ lodging: t.lodgings, cityName: t.cities.name })
       .from(t.lodgings)
@@ -42,6 +42,7 @@ export default async function LodgingsPage({
       .orderBy(sql`${t.lodgings.checkInDate} asc nulls last`, asc(t.lodgings.name)),
     getTripCities(trip.id),
     listLodgingTypes(),
+    listLodgingFacilities(),
   ]);
   const typeName = toNameMap(types);
   const vouchersByLodging = await listVouchersForLodgings(rows.map((r) => r.lodging.id));
@@ -53,7 +54,7 @@ export default async function LodgingsPage({
       {canWrite && (
         <AddPanel title="Nova hospedagem" defaultOpen={rows.length === 0}>
           <form action={addLodgingAction.bind(null, trip.id)} className="grid gap-3 sm:grid-cols-6">
-            <LodgingFields cities={cities} types={types} />
+            <LodgingFields cities={cities} types={types} facilities={facilities} />
             <div className="sm:col-span-6">
               <button className={btnPrimary}>Salvar hospedagem</button>
             </div>

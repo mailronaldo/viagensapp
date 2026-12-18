@@ -185,6 +185,52 @@ export async function deletePassTypeAction(id: string) {
   redirect(back);
 }
 
+export async function addLodgingFacilityAction(formData: FormData) {
+  await requireMaster();
+  const back = "/agency/system/lodging-facilities";
+  const name = str(formData, "name");
+  if (!name) fail(back, "Informe o nome da facilidade.");
+  await db.insert(t.lodgingFacilities).values({ name });
+  redirect(back);
+}
+
+export async function deleteLodgingFacilityAction(id: string) {
+  await requireMaster();
+  const back = "/agency/system/lodging-facilities";
+  const [{ count }] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(t.lodgingFacilityLinks)
+    .where(eq(t.lodgingFacilityLinks.facilityId, id));
+  if (count > 0) {
+    fail(back, `Essa facilidade está em uso em ${count === 1 ? "1 hospedagem" : `${count} hospedagens`}. Não dá pra excluir.`);
+  }
+  await db.delete(t.lodgingFacilities).where(eq(t.lodgingFacilities.id, id));
+  redirect(back);
+}
+
+export async function addMealPlanAction(formData: FormData) {
+  await requireMaster();
+  const back = "/agency/system/meal-plans";
+  const name = str(formData, "name");
+  if (!name) fail(back, "Informe o nome do regime de pensão.");
+  await db.insert(t.mealPlans).values({ name });
+  redirect(back);
+}
+
+export async function deleteMealPlanAction(id: string) {
+  await requireMaster();
+  const back = "/agency/system/meal-plans";
+  const [{ count }] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(t.lodgingVouchers)
+    .where(eq(t.lodgingVouchers.mealPlanId, id));
+  if (count > 0) {
+    fail(back, `Esse regime de pensão está em uso em ${count === 1 ? "1 voucher" : `${count} vouchers`}. Não dá pra excluir.`);
+  }
+  await db.delete(t.mealPlans).where(eq(t.mealPlans.id, id));
+  redirect(back);
+}
+
 export async function addLodgingTypeSubcategoryAction(lodgingTypeId: string, formData: FormData) {
   await requireMaster();
   const back = "/agency/system/lodging-types";

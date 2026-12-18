@@ -6,7 +6,7 @@ import { db, t } from "@/db";
 import { requireTripAccess } from "@/lib/access";
 import { formatMoney } from "@/lib/format";
 import { getTripCities } from "@/services/cities";
-import { listLodgingTypeSubcategories, listLodgingTypes, listReservationMethods } from "@/services/catalogs";
+import { listLodgingFacilities, listLodgingTypeSubcategories, listLodgingTypes, listMealPlans, listReservationMethods } from "@/services/catalogs";
 import { listClientCurrencyCodes } from "@/services/currencies";
 import { listTripTravelerOptions } from "@/services/trip-travelers";
 import { listLodgingVouchers } from "@/services/lodging-vouchers";
@@ -42,23 +42,28 @@ export default async function EditLodgingPage({
     .limit(1);
   if (!lodging) notFound();
 
-  const [cities, types, methods, iconDoc, attachmentDoc, currencies, travelerOptions, subcategories, owner] = await Promise.all([
-    getTripCities(trip.id),
-    listLodgingTypes(),
-    listReservationMethods(),
-    lodging.iconDocumentId
-      ? db.select({ fileName: t.documents.fileName }).from(t.documents).where(eq(t.documents.id, lodging.iconDocumentId)).limit(1)
-      : Promise.resolve([]),
-    lodging.attachmentDocumentId
-      ? db.select({ fileName: t.documents.fileName }).from(t.documents).where(eq(t.documents.id, lodging.attachmentDocumentId)).limit(1)
-      : Promise.resolve([]),
-    listClientCurrencyCodes(trip.ownerId),
-    listTripTravelerOptions(trip),
-    listLodgingTypeSubcategories(lodging.type),
-    db.select({ name: t.users.name }).from(t.users).where(eq(t.users.id, trip.ownerId)).limit(1).then(([o]) => o),
-  ]);
+  const [cities, types, methods, iconDoc, attachmentDoc, currencies, travelerOptions, subcategories, owner, facilities, mealPlans, facilityLinks] =
+    await Promise.all([
+      getTripCities(trip.id),
+      listLodgingTypes(),
+      listReservationMethods(),
+      lodging.iconDocumentId
+        ? db.select({ fileName: t.documents.fileName }).from(t.documents).where(eq(t.documents.id, lodging.iconDocumentId)).limit(1)
+        : Promise.resolve([]),
+      lodging.attachmentDocumentId
+        ? db.select({ fileName: t.documents.fileName }).from(t.documents).where(eq(t.documents.id, lodging.attachmentDocumentId)).limit(1)
+        : Promise.resolve([]),
+      listClientCurrencyCodes(trip.ownerId),
+      listTripTravelerOptions(trip),
+      listLodgingTypeSubcategories(lodging.type),
+      db.select({ name: t.users.name }).from(t.users).where(eq(t.users.id, trip.ownerId)).limit(1).then(([o]) => o),
+      listLodgingFacilities(),
+      listMealPlans(),
+      db.select({ facilityId: t.lodgingFacilityLinks.facilityId }).from(t.lodgingFacilityLinks).where(eq(t.lodgingFacilityLinks.lodgingId, lodgingId)),
+    ]);
   const iconAttachment = iconDoc[0] ? { name: iconDoc[0].fileName, href: `/api/files/${trip.id}/${lodging.iconDocumentId}` } : null;
   const lodgingAttachment = attachmentDoc[0] ? { name: attachmentDoc[0].fileName, href: `/api/files/${trip.id}/${lodging.attachmentDocumentId}` } : null;
+  const facilityIds = facilityLinks.map((l) => l.facilityId);
   const vouchers = await listLodgingVouchers(lodgingId, owner?.name ?? "Dono");
   const voucherDocIds = vouchers
     .flatMap((v) => [v.voucherDocumentId, v.receiptDocumentId])
@@ -107,7 +112,15 @@ export default async function EditLodgingPage({
         <ErrorBanner message={error} />
         <form action={updateLodgingAction.bind(null, trip.id, lodging.id)} className="grid gap-3 sm:grid-cols-6">
           <input type="hidden" name="day" value={day ?? ""} />
-          <LodgingFields cities={cities} types={types} lodging={lodging} iconAttachment={iconAttachment} attachment={lodgingAttachment} />
+          <LodgingFields
+            cities={cities}
+            types={types}
+            lodging={lodging}
+            iconAttachment={iconAttachment}
+            attachment={lodgingAttachment}
+            facilities={facilities}
+            facilityIds={facilityIds}
+          />
           <div className="flex gap-2 sm:col-span-6">
             <button className={btnPrimary}>Salvar alterações</button>
             <Link href={cancelHref} className={btnGhost}>
@@ -168,6 +181,7 @@ export default async function EditLodgingPage({
                               ? { name: voucherDocById.get(v.receiptDocumentId) ?? "recibo", href: `/api/files/${trip.id}/${v.receiptDocumentId}` }
                               : null
                           }
+                          mealPlans={mealPlans}
                         />
                         <div className="sm:col-span-6">
                           <button className={btnPrimary}>Salvar voucher</button>
@@ -202,7 +216,14 @@ export default async function EditLodgingPage({
             </ul>
           )}
           <form action={addVoucherAction.bind(null, trip.id, lodging.id)} className="grid gap-3 sm:grid-cols-6">
-            <LodgingVoucherFields trip={trip} travelers={travelerOptions} currencies={currencies} methods={methods} subcategories={subcategories} />
+            <LodgingVoucherFields
+              trip={trip}
+              travelers={travelerOptions}
+              currencies={currencies}
+              methods={methods}
+              subcategories={subcategories}
+              mealPlans={mealPlans}
+            />
             <div className="sm:col-span-6">
               <button className={btnPrimary}>Adicionar voucher</button>
             </div>

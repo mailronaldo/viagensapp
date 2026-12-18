@@ -244,6 +244,8 @@ export function LodgingFields({
   defaultDate,
   iconAttachment,
   attachment,
+  facilities,
+  facilityIds,
 }: {
   cities: { id: string; name: string }[];
   types: { id: string; name: string }[];
@@ -251,7 +253,11 @@ export function LodgingFields({
   defaultDate?: string;
   iconAttachment?: { name: string; href: string } | null;
   attachment?: { name: string; href: string } | null;
+  facilities?: { id: string; name: string }[];
+  /** Facilidades já selecionadas (modo edição). */
+  facilityIds?: string[];
 }) {
+  const checkedFacilities = new Set(facilityIds ?? []);
   return (
     <>
       <Field label="Nome" className="sm:col-span-4">
@@ -291,6 +297,22 @@ export function LodgingFields({
       <Field label="Endereço" className="sm:col-span-6">
         <input name="address" defaultValue={lodging?.address ?? ""} className={inputCls} />
       </Field>
+      <Field label="Telefone do anfitrião" className="sm:col-span-3">
+        <input name="hostPhone" defaultValue={lodging?.hostPhone ?? ""} className={inputCls} />
+      </Field>
+      {facilities && facilities.length > 0 && (
+        <div className="sm:col-span-6">
+          <p className="mb-2 text-xs font-medium text-slate-600">Facilidades</p>
+          <div className="flex flex-wrap gap-3">
+            {facilities.map((f) => (
+              <label key={f.id} className="flex items-center gap-1.5 text-sm">
+                <input type="checkbox" name="facilityIds" value={f.id} defaultChecked={checkedFacilities.has(f.id)} className="rounded" />
+                {f.name}
+              </label>
+            ))}
+          </div>
+        </div>
+      )}
       <Field label="URL da hospedagem" className="sm:col-span-3">
         <input name="websiteUrl" type="url" defaultValue={lodging?.websiteUrl ?? ""} placeholder="https://..." className={inputCls} />
       </Field>
@@ -330,6 +352,7 @@ export function LodgingVoucherFields({
   travelerIds,
   attachment,
   receiptAttachment,
+  mealPlans,
 }: {
   trip: { baseCurrency: string };
   travelers: { id: string | null; name: string }[];
@@ -347,11 +370,20 @@ export function LodgingVoucherFields({
     currency: string | null;
     status: string;
     notes: string | null;
+    adultGuests: number | null;
+    childGuests: number | null;
+    mealPlanId: string | null;
+    doubleBeds: number | null;
+    singleBeds: number | null;
+    sofaBeds: number | null;
+    bathrooms: number | null;
+    hasKitchen: boolean | null;
   } | null;
   /** Viajantes já cobertos por este voucher (modo edição): "owner" ou o id do viajante. */
   travelerIds?: string[];
   attachment?: { name: string; href: string } | null;
   receiptAttachment?: { name: string; href: string } | null;
+  mealPlans: { id: string; name: string }[];
 }) {
   const checkedTravelers = new Set(travelerIds ?? []);
   return (
@@ -433,6 +465,44 @@ export function LodgingVoucherFields({
         href={receiptAttachment?.href}
         className="sm:col-span-6"
       />
+      <fieldset className="grid gap-3 rounded-lg border border-slate-200 p-3 sm:col-span-6 sm:grid-cols-6">
+        <legend className="px-1 text-xs font-medium text-slate-600">Acomodação</legend>
+        <Field label="Guests adultos" className="sm:col-span-1">
+          <input name="adultGuests" type="number" min={0} inputMode="numeric" defaultValue={voucher?.adultGuests ?? ""} className={inputCls} />
+        </Field>
+        <Field label="Guests crianças" className="sm:col-span-1">
+          <input name="childGuests" type="number" min={0} inputMode="numeric" defaultValue={voucher?.childGuests ?? ""} className={inputCls} />
+        </Field>
+        <Field label="Regime de pensão" className="sm:col-span-2">
+          <select name="mealPlanId" defaultValue={voucher?.mealPlanId ?? ""} className={inputCls}>
+            <option value="">—</option>
+            {mealPlans.map((mp) => (
+              <option key={mp.id} value={mp.id}>
+                {mp.name}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Cozinha" className="sm:col-span-2">
+          <select name="hasKitchen" defaultValue={voucher?.hasKitchen === true ? "yes" : voucher?.hasKitchen === false ? "no" : ""} className={inputCls}>
+            <option value="">—</option>
+            <option value="yes">Sim</option>
+            <option value="no">Não</option>
+          </select>
+        </Field>
+        <Field label="Camas de casal" className="sm:col-span-1">
+          <input name="doubleBeds" type="number" min={0} inputMode="numeric" defaultValue={voucher?.doubleBeds ?? ""} className={inputCls} />
+        </Field>
+        <Field label="Camas de solteiro" className="sm:col-span-1">
+          <input name="singleBeds" type="number" min={0} inputMode="numeric" defaultValue={voucher?.singleBeds ?? ""} className={inputCls} />
+        </Field>
+        <Field label="Sofá-cama" className="sm:col-span-1">
+          <input name="sofaBeds" type="number" min={0} inputMode="numeric" defaultValue={voucher?.sofaBeds ?? ""} className={inputCls} />
+        </Field>
+        <Field label="Banheiros" className="sm:col-span-1">
+          <input name="bathrooms" type="number" min={0} inputMode="numeric" defaultValue={voucher?.bathrooms ?? ""} className={inputCls} />
+        </Field>
+      </fieldset>
       <Field label="Observações" className="sm:col-span-6">
         <textarea name="notes" rows={2} defaultValue={voucher?.notes ?? ""} className={inputCls} />
       </Field>
