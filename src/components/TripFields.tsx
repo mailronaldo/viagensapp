@@ -273,7 +273,7 @@ export function LodgingFields({
         </select>
       </Field>
       <Field label="Cidade" className="sm:col-span-2">
-        <select name="cityId" defaultValue={lodging?.cityId ?? ""} className={inputCls}>
+        <select name="cityId" required defaultValue={lodging?.cityId ?? ""} className={inputCls}>
           <option value="">—</option>
           {cities.map((c) => (
             <option key={c.id} value={c.id}>
@@ -572,7 +572,7 @@ export function LegHalfFields({
         <input name={`${namePrefix}Location`} defaultValue={loc ?? ""} className={inputCls} />
       </Field>
       <Field label="Cidade" className="sm:col-span-2">
-        <select name={`${namePrefix}CityId`} defaultValue={cityId ?? ""} className={inputCls}>
+        <select name={`${namePrefix}CityId`} required defaultValue={cityId ?? ""} className={inputCls}>
           <option value="">—</option>
           {cities.map((c) => (
             <option key={c.id} value={c.id}>

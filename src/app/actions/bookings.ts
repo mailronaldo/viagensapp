@@ -20,6 +20,7 @@ async function parseLeg(formData: FormData, tripId: string, prefix: string, back
   const cityId = str(formData, `${prefix}CityId`);
   const neighborhoodId = str(formData, `${prefix}NeighborhoodId`);
   if (at && !LOCAL_DATETIME.test(at)) fail(back, "Data/hora inválida.");
+  if (!cityId) fail(back, "Selecione a cidade.");
   if (cityId) {
     const [city] = await db
       .select({ id: t.tripCities.cityId })

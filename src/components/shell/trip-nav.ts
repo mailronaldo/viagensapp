@@ -1,4 +1,4 @@
-import { LayoutDashboard, MapPin, Briefcase, Hotel, Users, Wallet, FileText, FolderCog, ShoppingBag } from "lucide-react";
+import { LayoutDashboard, MapPin, Briefcase, Hotel, Users, Wallet, FileText, FolderCog, ShoppingBag, Milestone } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 type SideNavLeaf = { kind: "link"; href: string; label: string; icon: LucideIcon };
@@ -20,6 +20,7 @@ export const TRIP_NAV: SideNavItem[] = [
   { kind: "link", href: "/itinerary", label: "Roteiro", icon: MapPin },
   { kind: "link", href: "/transports", label: "Transportes", icon: Briefcase },
   { kind: "link", href: "/lodgings", label: "Hospedagens", icon: Hotel },
+  { kind: "link", href: "/checkpoints", label: "Checkpoints", icon: Milestone },
   { kind: "link", href: "/travelers", label: "Viajantes", icon: Users },
   { kind: "link", href: "/costs", label: "Central de custos", icon: Wallet },
   {

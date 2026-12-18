@@ -29,6 +29,7 @@ async function parseLodging(tripId: string, formData: FormData, back: string, cu
     fail(back, "O check-out não pode ser antes do check-in.");
   }
 
+  if (!cityId) fail(back, "Selecione a cidade da hospedagem.");
   if (cityId) {
     const [city] = await db
       .select({ id: t.tripCities.cityId })
