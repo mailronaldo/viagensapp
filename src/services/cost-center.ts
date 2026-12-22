@@ -13,6 +13,7 @@ export type CostSource =
   | "ticket"
   | "pass"
   | "insurance"
+  | "visa"
   | "activity_cost"
   | "activity_reservation";
 
@@ -44,6 +45,7 @@ const PAYMENT_SOURCE_BY_COST_SOURCE: Record<CostSource, PaymentSourceType> = {
   ticket: "ACTIVITY_TICKET",
   pass: "PASS",
   insurance: "TRAVEL_INSURANCE",
+  visa: "TRAVEL_VISA",
   activity_cost: "ITEM_EXPENSE",
   activity_reservation: "ITEM_RESERVATION",
 };
@@ -57,6 +59,7 @@ export const SOURCE_LABEL: Record<CostSource, string> = {
   ticket: "Ingresso",
   pass: "Passe",
   insurance: "Seguro viagem",
+  visa: "Visto",
   activity_cost: "Atividade (custo avulso)",
   activity_reservation: "Atividade (reserva)",
 };
@@ -77,6 +80,7 @@ export async function listCostEntries(tripId: string): Promise<CostEntry[]> {
     tickets,
     passes,
     insurances,
+    visas,
     items,
     itemExpenseRows,
   ] = await Promise.all([
@@ -124,6 +128,7 @@ export async function listCostEntries(tripId: string): Promise<CostEntry[]> {
         .from(t.passes)
         .where(eq(t.passes.tripId, tripId)),
       db.select().from(t.travelInsurances).where(eq(t.travelInsurances.tripId, tripId)),
+      db.select().from(t.travelVisas).where(eq(t.travelVisas.tripId, tripId)),
       db.select().from(t.itineraryItems).where(eq(t.itineraryItems.tripId, tripId)),
       db.select().from(t.itemExpenses).where(eq(t.itemExpenses.tripId, tripId)),
     ]);
@@ -285,6 +290,23 @@ export async function listCostEntries(tripId: string): Promise<CostEntry[]> {
       payerIds: [],
       createdAt: ins.createdAt.toISOString(),
       editHref: ins.travelerId === null ? `/trips/${tripId}/travelers/owner` : `/trips/${tripId}/travelers/${ins.travelerId}`,
+    });
+  }
+
+  for (const v of visas) {
+    entries.push({
+      id: v.id,
+      source: "visa",
+      title: `Visto — ${v.name}`,
+      category: v.category,
+      status: v.status,
+      amount: v.price,
+      currency: v.currency,
+      travelerLabel: nameOrOwner(v.travelerId),
+      travelerIds: [v.travelerId],
+      payerIds: [],
+      createdAt: v.createdAt.toISOString(),
+      editHref: v.travelerId === null ? `/trips/${tripId}/travelers/owner` : `/trips/${tripId}/travelers/${v.travelerId}`,
     });
   }
 

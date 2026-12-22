@@ -21,7 +21,9 @@ import {
 import { addPassAction, deletePassAction, updatePassAction } from "@/app/actions/passes";
 import { deleteInsuranceAction, upsertInsuranceAction } from "@/app/actions/travel-insurance";
 import { getTravelerInsurance } from "@/services/travel-insurance";
-import { ChipFields, InsuranceFields, PassFields, PaymentFields, PaymentList } from "@/components/TripFields";
+import { addVisaAction, deleteVisaAction, updateVisaAction } from "@/app/actions/travel-visas";
+import { listTravelerVisas } from "@/services/travel-visas";
+import { ChipFields, InsuranceFields, PassFields, PaymentFields, PaymentList, VisaFields } from "@/components/TripFields";
 import { TravelerAccessForm } from "@/components/TravelerAccess";
 import { SavedModal } from "@/components/SavedModal";
 import { ConfirmDeleteButton } from "@/components/ConfirmDeleteButton";
@@ -50,25 +52,28 @@ export default async function TravelerHubPage({
   if (!linked) notFound();
   const { traveler, permission } = linked;
 
-  const [chip, [login], tickets, passes, currencies, insurance, travelerOptions, passTypes] = await Promise.all([
+  const [chip, [login], tickets, passes, visas, currencies, insurance, travelerOptions, passTypes] = await Promise.all([
     db.select().from(t.chips).where(and(eq(t.chips.tripId, trip.id), eq(t.chips.travelerId, travelerId))).limit(1).then(([c]) => c),
     traveler.userId
       ? db.select({ active: t.users.active, mustChangePassword: t.users.mustChangePassword }).from(t.users).where(eq(t.users.id, traveler.userId)).limit(1)
       : Promise.resolve([null]),
     listTravelerTickets(trip.id, travelerId),
     listTravelerPasses(trip.id, travelerId),
+    listTravelerVisas(trip.id, travelerId),
     listClientCurrencyCodes(trip.ownerId),
     getTravelerInsurance(trip.id, travelerId),
     listTripTravelerOptions(trip),
     listPassTypes(),
   ]);
   const travelerPayerName = new Map(travelerOptions.map((tr) => [tr.id ?? "owner", tr.name]));
-  const [insurancePayments, chipPayments, passPaymentsEntries] = await Promise.all([
+  const [insurancePayments, chipPayments, passPaymentsEntries, visaPaymentsEntries] = await Promise.all([
     insurance ? listPayments("TRAVEL_INSURANCE", insurance.id) : Promise.resolve([]),
     chip ? listPayments("CHIP", chip.id) : Promise.resolve([]),
     Promise.all(passes.map(async (p) => [p.id, await listPayments("PASS", p.id)] as const)),
+    Promise.all(visas.map(async (v) => [v.id, await listPayments("TRAVEL_VISA", v.id)] as const)),
   ]);
   const passPaymentsByPass = new Map(passPaymentsEntries);
+  const visaPaymentsByVisa = new Map(visaPaymentsEntries);
   const attachment = chip?.receiptDocumentId
     ? await db
         .select({ fileName: t.documents.fileName })
@@ -90,6 +95,11 @@ export default async function TravelerHubPage({
     ? await db.select({ id: t.documents.id, fileName: t.documents.fileName }).from(t.documents).where(inArray(t.documents.id, passAttachmentIds))
     : [];
   const passAttachmentById = new Map(passAttachments.map((d) => [d.id, d.fileName]));
+  const visaAttachmentIds = visas.map((v) => v.attachmentDocumentId).filter((docId): docId is string => !!docId);
+  const visaAttachments = visaAttachmentIds.length
+    ? await db.select({ id: t.documents.id, fileName: t.documents.fileName }).from(t.documents).where(inArray(t.documents.id, visaAttachmentIds))
+    : [];
+  const visaAttachmentById = new Map(visaAttachments.map((d) => [d.id, d.fileName]));
   const loginUrl = await getLoginUrl();
   const canEditCadastro = canWrite;
 
@@ -145,6 +155,93 @@ export default async function TravelerHubPage({
               </p>
             )}
           </Card>
+
+          <div className="mt-6">
+            <AddPanel title={`Vistos${visas.length > 0 ? ` (${visas.length})` : ""}`}>
+              {visas.length > 0 && (
+                <ul className="mb-4 space-y-2 text-sm">
+                  {visas.map((v) => (
+                    <li key={v.id} className="rounded-lg border border-slate-200">
+                      <details className="group">
+                        <summary className="flex cursor-pointer items-center justify-between gap-2 p-3">
+                          <div className="min-w-0">
+                            <p className="font-medium">{v.name}</p>
+                            <p className="text-xs text-slate-500">
+                              {[v.issuer, v.endDate ? `vence ${formatDate(v.endDate)}` : null].filter(Boolean).join(" · ")}
+                            </p>
+                            <Tag tone={VALUE_STATUS_TONE[v.status]}>{VALUE_STATUS_LABEL[v.status]}</Tag>
+                          </div>
+                          <span className="flex shrink-0 items-center gap-3">
+                            <span className="text-xs text-brand-700 group-open:hidden">editar</span>
+                            <span className="hidden text-xs text-brand-700 group-open:inline">fechar</span>
+                          </span>
+                        </summary>
+                        {canWrite && (
+                          <div className="border-t border-slate-100 p-3">
+                            <div className="mb-3 flex items-center justify-end">
+                              <ConfirmDeleteButton
+                                label="Excluir"
+                                confirmTitle="Excluir este visto?"
+                                confirmDescription="Isso remove o visto deste viajante."
+                                deleteAction={deleteVisaAction.bind(null, trip.id, travelerId, v.id)}
+                                size="sm"
+                              />
+                            </div>
+                            <form action={updateVisaAction.bind(null, trip.id, travelerId, v.id)} className="grid gap-3 sm:grid-cols-6">
+                              <VisaFields
+                                trip={trip}
+                                visa={v}
+                                currencies={currencies}
+                                attachment={
+                                  v.attachmentDocumentId
+                                    ? { name: visaAttachmentById.get(v.attachmentDocumentId) ?? "anexo", href: `/api/files/${trip.id}/${v.attachmentDocumentId}` }
+                                    : null
+                                }
+                              />
+                              <div className="sm:col-span-6">
+                                <button className={btnPrimary}>Salvar visto</button>
+                              </div>
+                            </form>
+                            <div className="mt-4 border-t border-slate-100 pt-3">
+                              <p className="mb-2 text-xs font-medium text-slate-600">
+                                Pagamentos{(visaPaymentsByVisa.get(v.id)?.length ?? 0) > 0 ? ` (${visaPaymentsByVisa.get(v.id)!.length})` : ""}
+                              </p>
+                              <PaymentList
+                                payments={visaPaymentsByVisa.get(v.id) ?? []}
+                                travelerName={travelerPayerName}
+                                travelers={travelerOptions}
+                                currency={v.currency ?? trip.baseCurrency}
+                                editAction={(paymentId) =>
+                                  updatePaymentAction.bind(null, trip.id, "TRAVEL_VISA", v.id, paymentId, `/trips/${trip.id}/travelers/${travelerId}`)
+                                }
+                              />
+                              <form
+                                action={addPaymentAction.bind(null, trip.id, "TRAVEL_VISA", v.id, `/trips/${trip.id}/travelers/${travelerId}`)}
+                                className="grid gap-3 sm:grid-cols-6"
+                              >
+                                <PaymentFields travelers={travelerOptions} currency={v.currency ?? trip.baseCurrency} defaultCostWho={travelerId} />
+                                <div className="sm:col-span-6">
+                                  <button className={btnPrimary}>Lançar pagamento</button>
+                                </div>
+                              </form>
+                            </div>
+                          </div>
+                        )}
+                      </details>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {canWrite && (
+                <form action={addVisaAction.bind(null, trip.id, travelerId)} className="grid gap-3 sm:grid-cols-6">
+                  <VisaFields trip={trip} currencies={currencies} />
+                  <div className="sm:col-span-6">
+                    <button className={btnPrimary}>Cadastrar visto</button>
+                  </div>
+                </form>
+              )}
+            </AddPanel>
+          </div>
 
           <div className="mt-6">
             <AddPanel title="Seguro viagem">

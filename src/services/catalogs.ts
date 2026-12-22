@@ -101,7 +101,7 @@ export async function parseTipCategoryIds(categoryIds: string[]) {
 }
 
 /** Categorias reservadas pro sistema: não aparecem pra excluir no gestor da agência. */
-export const RESERVED_EXPENSE_CATEGORY_NAMES = ["Ingressos", "Transporte", "Hospedagem", "Telefonia", "Seguro"];
+export const RESERVED_EXPENSE_CATEGORY_NAMES = ["Ingressos", "Transporte", "Hospedagem", "Telefonia", "Seguro", "Visto"];
 
 async function getCategoryIdByName(name: string) {
   const [cat] = await db.select({ id: t.expenseCategories.id }).from(t.expenseCategories).where(eq(t.expenseCategories.name, name)).limit(1);
@@ -114,6 +114,7 @@ export const getTransportCategoryId = () => getCategoryIdByName("Transporte");
 export const getLodgingCategoryId = () => getCategoryIdByName("Hospedagem");
 export const getChipCategoryId = () => getCategoryIdByName("Telefonia");
 export const getInsuranceCategoryId = () => getCategoryIdByName("Seguro");
+export const getVisaCategoryId = () => getCategoryIdByName("Visto");
 
 /** Categoria de despesa do passe conforme o tipo (id fixo de seed — ver migração 0070). */
 export const getPassCategoryId = (passTypeId: string) =>

@@ -1,4 +1,4 @@
-import type { Booking, Chip, Errand, Expense, ItineraryItem, Lodging, Payment, TravelInsurance } from "@/db/schema";
+import type { Booking, Chip, Errand, Expense, ItineraryItem, Lodging, Payment, TravelInsurance, TravelVisa } from "@/db/schema";
 import { AddPanel, CategoryOptions, EmptyState, EnumSelect, Field, btnPrimary, inputCls } from "@/components/ui";
 import { NeighborhoodSelect } from "@/components/NeighborhoodSelect";
 import { TripTypeToggle } from "@/components/TripTypeToggle";
@@ -1695,6 +1695,57 @@ export function InsuranceFields({
       />
       <Field label="Observações" className="sm:col-span-6">
         <textarea name="notes" rows={2} defaultValue={insurance?.notes ?? ""} className={inputCls} />
+      </Field>
+    </>
+  );
+}
+
+export function VisaFields({
+  trip,
+  visa,
+  attachment,
+  currencies,
+}: {
+  trip: { baseCurrency: string };
+  visa?: TravelVisa | null;
+  attachment?: { name: string; href: string } | null;
+  currencies: string[];
+}) {
+  return (
+    <>
+      <Field label="Nome" className="sm:col-span-3">
+        <input name="name" required defaultValue={visa?.name ?? ""} placeholder="Ex.: Visto EUA" className={inputCls} />
+      </Field>
+      <Field label="Emissor" className="sm:col-span-3">
+        <input name="issuer" defaultValue={visa?.issuer ?? ""} className={inputCls} />
+      </Field>
+      <Field label="URL do emissor" className="sm:col-span-6">
+        <input name="issuerUrl" type="url" defaultValue={visa?.issuerUrl ?? ""} className={inputCls} />
+      </Field>
+      <Field label="Início da validade" className="sm:col-span-2">
+        <input name="startDate" type="date" defaultValue={visa?.startDate ?? ""} className={inputCls} />
+      </Field>
+      <Field label="Vencimento" className="sm:col-span-2">
+        <input name="endDate" type="date" defaultValue={visa?.endDate ?? ""} className={inputCls} />
+      </Field>
+      <Field label="Valor" className="sm:col-span-1">
+        <input name="price" inputMode="decimal" defaultValue={dec(visa?.price)} placeholder="0,00" className={inputCls} />
+      </Field>
+      <Field label="Moeda" className="sm:col-span-1">
+        <select name="currency" defaultValue={visa?.currency ?? trip.baseCurrency} className={inputCls}>
+          <CurrencyOptions currencies={currencies} />
+        </select>
+      </Field>
+      <AttachmentField
+        label="Documento eletrônico (PDF ou imagem)"
+        name="attachment"
+        removeName="removeAttachment"
+        current={attachment?.name}
+        href={attachment?.href}
+        className="sm:col-span-6"
+      />
+      <Field label="Detalhes" className="sm:col-span-6">
+        <textarea name="details" rows={2} defaultValue={visa?.details ?? ""} className={inputCls} />
       </Field>
     </>
   );

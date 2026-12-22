@@ -12,7 +12,7 @@ export async function attachmentFromForm(opts: {
   formData: FormData;
   fileField: string;
   removeField?: string;
-  doc: { type: "TICKET" | "RESERVATION" | "RECEIPT"; title: string };
+  doc: { type: "TICKET" | "RESERVATION" | "RECEIPT" | "VISA"; title: string };
   back: string;
   current: string | null;
 }): Promise<string | null> {

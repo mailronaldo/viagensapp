@@ -991,6 +991,33 @@ export const travelInsurances = pgTable(
 );
 export type TravelInsurance = typeof travelInsurances.$inferSelect;
 
+// ---------- Vistos ----------
+
+// Escopado por viagem + viajante, mas sem unique (mesmo padrão de `passes`):
+// um viajante pode precisar de mais de um visto na mesma viagem (países
+// diferentes do roteiro). `travelerId` nulo = visto do próprio cliente
+// (dono da viagem), quando `trips.ownerIsTraveler`.
+export const travelVisas = pgTable("travel_visas", {
+  id: id(),
+  tripId: text("trip_id")
+    .notNull()
+    .references(() => trips.id, { onDelete: "cascade" }),
+  travelerId: text("traveler_id").references(() => travelers.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  issuer: text("issuer"),
+  issuerUrl: text("issuer_url"),
+  attachmentDocumentId: text("attachment_document_id").references(() => documents.id, { onDelete: "set null" }),
+  startDate: date("start_date"),
+  endDate: date("end_date"),
+  price: numeric("price", { precision: 12, scale: 2 }),
+  currency: text("currency"),
+  status: valueStatus("status").notNull().default("ESTIMADO"),
+  category: text("category").references(() => expenseCategories.id),
+  details: text("details"),
+  createdAt: createdAt(),
+});
+export type TravelVisa = typeof travelVisas.$inferSelect;
+
 // ---------- Moedas (cadastro do cliente + cotação diária) ----------
 
 // BRL é o padrão do sistema e não precisa de linha aqui (fica implícito em
@@ -1083,6 +1110,7 @@ export const paymentSourceType = pgEnum("payment_source_type", [
   "ITEM_EXPENSE",
   "CHIP",
   "BOOKING_SEAT",
+  "TRAVEL_VISA",
 ]);
 
 // Pagamentos lançados contra um custo de qualquer módulo da viagem: cada um

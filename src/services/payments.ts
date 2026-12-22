@@ -17,7 +17,8 @@ export type PaymentSourceType =
   | "TRAVEL_INSURANCE"
   | "ITEM_EXPENSE"
   | "CHIP"
-  | "BOOKING_SEAT";
+  | "BOOKING_SEAT"
+  | "TRAVEL_VISA";
 
 // Origens sem categoria própria (Reserva/Voucher da atividade e custo
 // avulso) deixam o pagador escolher a categoria no formulário.
@@ -112,6 +113,11 @@ async function getSource(tx: Tx | typeof db, sourceType: PaymentSourceType, sour
       if (!row) return null;
       return { tripId: row.tripId, amount: row.price, currency: row.currency ?? (await baseCurrencyOf(tx, row.tripId)), category: row.category };
     }
+    case "TRAVEL_VISA": {
+      const [row] = await tx.select().from(t.travelVisas).where(eq(t.travelVisas.id, sourceId)).limit(1);
+      if (!row) return null;
+      return { tripId: row.tripId, amount: row.price, currency: row.currency ?? (await baseCurrencyOf(tx, row.tripId)), category: row.category };
+    }
     case "CHIP": {
       const [row] = await tx.select().from(t.chips).where(eq(t.chips.id, sourceId)).limit(1);
       if (!row) return null;
@@ -154,6 +160,8 @@ async function setSourceStatus(tx: Tx | typeof db, sourceType: PaymentSourceType
       return void (await tx.update(t.lodgingVouchers).set({ status }).where(eq(t.lodgingVouchers.id, sourceId)));
     case "TRAVEL_INSURANCE":
       return void (await tx.update(t.travelInsurances).set({ status }).where(eq(t.travelInsurances.id, sourceId)));
+    case "TRAVEL_VISA":
+      return void (await tx.update(t.travelVisas).set({ status }).where(eq(t.travelVisas.id, sourceId)));
     case "CHIP":
       return void (await tx.update(t.chips).set({ status }).where(eq(t.chips.id, sourceId)));
     case "BOOKING_SEAT":
