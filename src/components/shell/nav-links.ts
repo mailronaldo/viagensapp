@@ -1,4 +1,4 @@
-import { Briefcase, Coins, Copy, FileDown, FolderCog, HandCoins, LifeBuoy, Lightbulb, MapPin, Settings2, Upload, UserPlus, Users, Wrench } from "lucide-react";
+import { Briefcase, Coins, Copy, FileDown, FolderCog, HandCoins, LifeBuoy, Lightbulb, MapPin, Milestone, Settings2, Upload, UserPlus, Users, Wrench } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 // Ícones do lucide-react são componentes React: não dá pra passar por props de
@@ -45,6 +45,7 @@ const CLIENT_LINKS: NavItem[] = [
       { href: "/tools/cloner", label: "Clonador", icon: Copy },
       { href: "/tools/tip-importer", label: "Importar dicas", icon: Upload },
       { href: "/tools/export-trip", label: "Exportar viagem", icon: FileDown },
+      { href: "/tools/checkpoints", label: "Checkpoints", icon: Milestone },
     ],
   },
   { kind: "link", href: "/financial", label: "Financeiro", icon: HandCoins },
