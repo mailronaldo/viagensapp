@@ -94,7 +94,11 @@ export function CityGeoFields({ countries }: { countries: GeoOption[] }) {
           disabled={!countryCode || loadingStates || states.length === 0}
         />
       </Field>
-      <Field label="Cidade" className="sm:col-span-2">
+      <Field
+        label="Cidade"
+        className="sm:col-span-2"
+        hint="Não achou na lista? Digite o nome e use a opção “Usar…” que aparece na busca."
+      >
         <SearchSelect
           name="name"
           required
@@ -103,7 +107,8 @@ export function CityGeoFields({ countries }: { countries: GeoOption[] }) {
           options={cities.map((name) => ({ value: name, label: name }))}
           placeholder={!countryCode ? "Selecione o país primeiro" : loadingCities ? "Carregando…" : "Selecione…"}
           searchPlaceholder="Buscar cidade…"
-          disabled={!countryCode || loadingCities || cities.length === 0}
+          disabled={!countryCode || loadingCities}
+          allowCustom
         />
       </Field>
     </>
