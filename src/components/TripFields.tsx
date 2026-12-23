@@ -1719,8 +1719,11 @@ export function VisaFields({
       <Field label="Emissor" className="sm:col-span-3">
         <input name="issuer" defaultValue={visa?.issuer ?? ""} className={inputCls} />
       </Field>
-      <Field label="URL do emissor" className="sm:col-span-6">
+      <Field label="URL do emissor" className="sm:col-span-4">
         <input name="issuerUrl" type="url" defaultValue={visa?.issuerUrl ?? ""} className={inputCls} />
+      </Field>
+      <Field label="Número do visto" className="sm:col-span-2">
+        <input name="visaNumber" defaultValue={visa?.visaNumber ?? ""} className={inputCls} />
       </Field>
       <Field label="Início da validade" className="sm:col-span-2">
         <input name="startDate" type="date" defaultValue={visa?.startDate ?? ""} className={inputCls} />

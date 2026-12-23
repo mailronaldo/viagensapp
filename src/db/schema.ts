@@ -1006,6 +1006,7 @@ export const travelVisas = pgTable("travel_visas", {
   name: text("name").notNull(),
   issuer: text("issuer"),
   issuerUrl: text("issuer_url"),
+  visaNumber: text("visa_number"),
   attachmentDocumentId: text("attachment_document_id").references(() => documents.id, { onDelete: "set null" }),
   startDate: date("start_date"),
   endDate: date("end_date"),

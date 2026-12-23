@@ -575,6 +575,13 @@
       "when": 1797983441756,
       "tag": "0081_furry_queen_noir",
       "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1797986906675,
+      "tag": "0082_shiny_nehzno",
+      "breakpoints": true
     }
   ]
 }

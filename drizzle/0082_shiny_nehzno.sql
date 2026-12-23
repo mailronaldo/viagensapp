@@ -1,0 +1,1 @@
+ALTER TABLE "travel_visas" ADD COLUMN "visa_number" text;

@@ -38,6 +38,7 @@ async function parseVisaValues(ownerId: string, formData: FormData, back: string
     name: name!,
     issuer: str(formData, "issuer"),
     issuerUrl: str(formData, "issuerUrl"),
+    visaNumber: str(formData, "visaNumber"),
     startDate,
     endDate,
     price,
